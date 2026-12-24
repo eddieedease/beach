@@ -22,9 +22,9 @@ function terrain() {
     key: 'terrain',
     frag: `
       vec2 hm=hmap(vW.xz); float inl=-hm.y, dist=length(vW-cameraPosition);
-      vec4 n1=texture2D(uNoise,vW.xz*.021), n2=texture2D(uNoise,vW.xz*.19), n3=texture2D(uNoise,vW.xz*1.9);
+      vec4 n1=texture2D(uNoise,vW.xz*.021), n2=texture2D(uNoise,vW.xz*.19), n3=mix(texture2D(uNoise,mat2(.81,.59,-.59,.81)*vW.xz*1.27),texture2D(uNoise,mat2(.34,-.94,.94,.34)*vW.xz*1.93+.37),smoothstep(.35,.65,n2.g)); // turned and mixed, so no pattern repeats
       float near=exp(-dist*.07);
-      vec4 n4=texture2D(uNoise,vW.zx*7.3);
+      vec4 n4=mix(texture2D(uNoise,mat2(.91,.41,-.41,.91)*vW.zx*7.3),texture2D(uNoise,mat2(.17,-.98,.98,.17)*vW.xz*4.9),smoothstep(.35,.65,n2.r));
       vec3 sand=mix(vec3(.74,.56,.355),vec3(.93,.77,.535),n1.r*.6+n2.g*.4);
       sand*=1.+(n3.g-.5)*.35*exp(-dist*.05)+(n4.r-.5)*.75*exp(-dist*.28); // grain up close
       float line=vW.y+(n1.g-.5)*.5+(n2.r-.5)*.14, drift=smoothstep(.09,.0,abs(line-.72))*smoothstep(.42,.62,n2.g)+smoothstep(.05,.0,abs(line-.55))*smoothstep(.5,.68,n2.b)*.7; // what the last high tide left

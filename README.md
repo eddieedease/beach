@@ -27,7 +27,7 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | M | Sound on or off |
 | Esc | Pause, and see what you have found |
 
-Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. There are 36 small things to discover. Starlight at the waterline is worth a visit.
+Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. There are 37 small things to discover. Starlight at the waterline is worth a visit.
 
 ## A happy ecosystem
 

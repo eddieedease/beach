@@ -28,37 +28,51 @@ export function buildSea(scene, renderer) {
   dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
 
   // Grid that is dense around the viewer and stretches out to the horizon
-  const n = 210, g = new THREE.BufferGeometry(), pos = new Float32Array((n + 1) ** 2 * 3), idx = [];
+  const n = matchMedia('(pointer: coarse)').matches ? 200 : 280, g = new THREE.BufferGeometry(), pos = new Float32Array((n + 1) ** 2 * 3), idx = [];
   const warp = (u) => Math.sign(u) * (Math.abs(u) * 34 + Math.pow(Math.abs(u), 5) * 330 + Math.pow(Math.abs(u), 24) * 3000);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const k = (j * (n + 1) + i) * 3; pos[k] = warp(i / n * 2 - 1); pos[k + 2] = warp(j / n * 2 - 1);
     if (i < n && j < n) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1; idx.push(a, c, b, b, c, c + 1); }
   }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+  // The grid slides towards each crest, so the curl of a wave gets most of the detail
+  const seaVertex = `uniform vec3 uCam; varying vec3 vP; varying vec2 vQ; varying float vLod; invariant gl_Position; ${GLSL}
+      void main(){ vec2 p=position.xz+uCam.xz, hm=hmap(p), dir=vec2(0.); float near=1.-smoothstep(34.,62.,length(p-cameraPosition.xz)); vLod=near;
+        if(hm.y<60.&&hm.y>-14.){ dir=seaDir(p); Surf a=surfAt(p,hm); p-=dir*a.X*.78*exp(-a.X*a.X/7.)*a.steep; hm=hmap(p); }
+        Surf w=surfAt(p,hm); vec2 pr=profile(w,w.X,near); float r=w.bore*smoothstep(-1.6,-.5,w.X)*smoothstep(2.4,.2,w.X);
+        float ph=uTime*.7, k1=fract(ph), k2=fract(ph+.5); vec2 fl=dir*2.6/.7; float n=mix(texture2D(uNoise,(p+fl*k1)*.31+floor(ph)*.37).r,texture2D(uNoise,(p+fl*k2)*.31+floor(ph+.5)*.37+.19).r,abs(k1*2.-1.));
+        vQ=p; vP=vec3(p.x+dir.x*pr.x,swell(p,hm.y)+pr.y+swash(p,hm.y)+r*(n-.42)*.55*w.A,p.y+dir.y*pr.x); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
   const water = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: { ...U, uCam: { value: V3() } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `uniform vec3 uCam; varying vec3 vP; ${GLSL}
-      void main(){ vec2 p=position.xz+uCam.xz; float s=hmap(p).y; vP=vec3(p.x,waveH(p,s),p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
-    fragmentShader: `varying vec3 vP; ${GLSL}
+    vertexShader: seaVertex,
+    fragmentShader: `varying vec3 vP; varying vec2 vQ; varying float vLod; ${GLSL}
       void main(){
-        vec2 p=vP.xz, hm=hmap(p); float s=hm.y, dist=length(vP-cameraPosition); vec3 V=(cameraPosition-vP)/dist;
-        float e=.35, H=waveH(p,s);
-        vec2 g=vec2(waveH(p+vec2(e,0.),hmap(p+vec2(e,0.)).y)-H, waveH(p+vec2(0.,e),hmap(p+vec2(0.,e)).y)-H)/e;
+        vec2 p=vQ, hq=hmap(p), hm=hmap(vP.xz), dir=seaDir(p); float s=hq.y, dist=length(vP-cameraPosition); vec3 V=(cameraPosition-vP)/dist;
+        float e=.35, H=swell(p,s); Surf w=surfAt(p,hq); vec2 pr=profile(w,w.X,vLod), dp=(profile(w,w.X+.05,vLod)-profile(w,w.X-.05,vLod))*10.; float top=clamp(pr.y/max(w.A,.05),0.,1.)*smoothstep(.05,.3,w.A);
+        vec2 g=vec2(swell(p+vec2(e,0.),s)-H,swell(p+vec2(0.,e),s)-H)/e;
         vec2 t1=texture2D(uNoise,p*.055+uTime*vec2(.011,.007)).ba-.5, t2=texture2D(uNoise,p.yx*.13-uTime*vec2(.013,.019)).ba-.5, t3=texture2D(uNoise,p*.37+uTime*vec2(-.03,.024)).ba-.5;
         float calm=smoothstep(-1.,14.,s);
         g+=(t1*.36+t2*.32+t3*(.22+.45*uRain)*exp(-dist*.02))*mix(.35,1.,calm)/(1.+dist*.0035);
-        vec3 N=normalize(vec3(-g.x,1.,-g.y));
-        float depth=max(H-hm.x,0.); vec3 col; float a;
-        if(cameraPosition.y>vP.y){
+        // Broken water: a tumbling white front with torn foam left behind it. Two overlapping samples travel along with the wave
+        float ph=uTime*.7, k1=fract(ph), k2=fract(ph+.5), mixK=abs(k1*2.-1.); vec2 fl=dir*2.6/.7;
+        vec4 w1=texture2D(uNoise,(p+fl*k1)*.31+floor(ph)*.37), w2=texture2D(uNoise,(p+fl*k2)*.31+floor(ph+.5)*.37+.19), tum=mix(w1,w2,mixK);
+        vec4 fine=mix(texture2D(uNoise,(p+fl*k1)*1.15),texture2D(uNoise,(p+fl*k2)*1.15+.4),mixK);
+        float bub=texture2D(uNoise,(p+fl*k1)*3.3).r*(1.-mixK)+texture2D(uNoise,(p+fl*k2)*3.3+.6).r*mixK, close=exp(-dist*.06);
+        float lip=w.curl*w.plunge*smoothstep(.55,.0,abs(w.X+.45)), roll=w.bore*smoothstep(-1.75,-.7,w.X+(tum.r-.5)*.9)*smoothstep(2.8,.2,w.X+(tum.g-.5)*2.2);
+        float white=clamp(max(lip*(.45+tum.r*1.1),roll*(.78+.5*fine.r)),0.,1.);
+        g+=((tum.ba-.5)*1.7+(fine.ba-.5)*2.4)*white;
+        vec3 N=normalize(vec3(-dir.x*dp.y-g.x*(.4+.6*abs(1.+dp.x)),1.+dp.x,-dir.y*dp.y-g.y*(.4+.6*abs(1.+dp.x)))); if(dot(N,V)<0.) N=normalize(N-2.*dot(N,V)*V);
+        float depth=max(vP.y-hm.x,0.); vec3 col; float a;
+        if(uUnder<.5){
           float nv=max(dot(N,V),.02), F=.02+.98*pow(1.-nv,5.);
           vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 sky=skyColor(normalize(R),0.);
-          float path=depth/max(V.y*.72+.28,.3);
+          float path=depth/max(V.y*.72+.28,.3)+top*w.steep*5.;
           float T=exp(-path*.17);
           vec3 light=uLight*.30*(.35+.65*uDay)+uZenith*.35+uHorizon*.16;
           vec3 body=mix(vec3(.03,.50,.50),vec3(.003,.10,.23),1.-exp(-depth*.16))*light;
-          float crest=breaker(p,s)*smoothstep(1.,9.,s)*(1.-smoothstep(30.,60.,s));
-          body+=vec3(.05,.40,.34)*light*crest*.5;
+          float crest=top*w.steep, thin=smoothstep(.35,1.,top)*w.steep;
+          body+=vec3(.05,.46,.36)*light*thin*mix(.28,.50,smoothstep(.1,.5,uSun.y))+vec3(.16,.46,.24)*uLight*uDay*thin*pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),2.)*.26; // light through the thin top of a wave
           vec3 hl=normalize(uSun+V); float sp=max(dot(R,uSun),0.);
           vec3 spec=uSunCol*(pow(sp,700.)*18.+pow(sp,60.)*.35)*uDay;
           vec3 md=uMoon; spec+=vec3(.7,.82,1.)*pow(max(dot(R,md),0.),260.)*2.2*uNight;
@@ -66,19 +80,21 @@ export function buildSea(scene, renderer) {
           float lace=1.-smoothstep(.0,.16,abs(f1-.5)+abs(f2-.5)*.35);
           float edge=1.-smoothstep(.0,.16+.12*f1,depth);
           float foam=smoothstep(.30,.75,edge*(.55+fn*.8));
-          foam=max(foam,smoothstep(.62,.95,crest+fn*.32)*.9);
-          float trail=pow(.5+.5*sin(s*.22+uTime*.55+wob(p)-1.25),3.)*smoothstep(0.,5.,s)*(1.-smoothstep(16.,34.,s));
-          foam=max(foam,lace*trail*.75);
+          foam=max(foam,smoothstep(.30,.56,white+(bub-.5)*.35*close));
+          float back=max(w.X,0.), trail=max(w.bore,w.plunge*.6)*exp(-back*.17)*smoothstep(-.6,.5,w.X);
+          foam=max(foam,smoothstep(1.02-trail*.62,1.22-trail*.5,f1*.75+f2*.55)*smoothstep(.02,.2,trail)); foam=max(foam,lace*trail*.8);
+          foam=max(foam,lace*smoothstep(17.,7.,s)*smoothstep(0.,3.,s)*.38);
           foam=max(foam,lace*(1.-smoothstep(.1,.7,depth))*.6);
-          foam*=smoothstep(.0,.025,depth);
-          vec3 fc=(uLight*.24+uHorizon*.26+uZenith*.3)*(.72+.45*f2);
+          float fizz=texture2D(uNoise,p*2.7+uTime*.01).r*.6+texture2D(uNoise,p.yx*6.1).g*.4; foam=mix(foam,smoothstep(.0,.55,foam-(1.-foam)*.0-(fizz-.32)*1.5*(1.-white)),close*.8*step(.001,foam)); // foam is made of bubbles
+          foam*=smoothstep(.0,.012,depth);
+          float lit=clamp(dot(N,uSun)*.6+.5,0.,1.); vec3 fc=(uLight*.30*mix(1.,lit*1.25,max(white,.25))+uHorizon*.24+uZenith*.30)*(.70+.30*f2+.24*fine.r*white+(mix(fizz,bub,white)-.5)*.55*close)*mix(1.,.62+.55*smoothstep(.0,.8,top),white);
           // Bioluminescence: breaking waves glow blue at night
           vec3 bio=vec3(.02,.55,1.)*uNight*(foam*1.1+crest*.22)*(.35+f2*1.1);
           a=1.-T*(1.-F); col=body*(1.-T)*(1.-F)+sky*F+spec;
           col=mix(col,fc,foam)+bio; a=mix(a,1.,foam);
           float haze=1.-exp(-pow(dist*uHaze,2.)); vec3 hz=skyColor(normalize(vec3(-V.x,.004,-V.z)),0.);
           col=mix(col,hz*a,haze); 
-          float soft=smoothstep(0.,.03,depth); col*=soft; a*=soft;
+          float soft=smoothstep(0.,.015,depth); col*=soft; a*=soft;
         } else {
           vec3 I=-V, rf=refract(I,-N,1.33); float tir=step(dot(rf,rf),.001);
           float up=max(dot(I,N),0.), win=smoothstep(.62,.74,up)*(1.-tir);
@@ -92,6 +108,21 @@ export function buildSea(scene, renderer) {
       }`,
   }));
   water.frustumCulled = false; water.renderOrder = 5; scene.add(water);
+  // A wave hides what is behind it: write the depth of the surface first, then paint it
+  const veil = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: water.material.uniforms, side: THREE.DoubleSide, transparent: true, colorWrite: false, vertexShader: seaVertex, fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' }));
+  veil.frustumCulled = false; veil.renderOrder = 4.9; scene.add(veil);
+
+  // Spray, thrown up where the lip lands
+  const sn = 1500, sg = new THREE.InstancedBufferGeometry(), sq = new THREE.PlaneGeometry(1, 1); sg.index = sq.index; sg.attributes.position = sq.attributes.position; sg.attributes.uv = sq.attributes.uv; sg.instanceCount = sn;
+  sg.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(sn * 4).map(() => Math.random()), 4));
+  const spray = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `attribute vec4 aS; varying vec2 vUv; varying float vA,vR; ${GLSL}
+      void main(){ vec2 C=vec2(64.), p=mod(aS.xy*C-cameraPosition.xz,C)-C*.5; float edge=smoothstep(32.,22.,length(p)); p+=cameraPosition.xz; vec2 hm=hmap(p), dir=seaDir(p); Surf a=surfAt(p,hm); float ok=smoothstep(5.,3.5,abs(a.X));
+        p-=dir*a.X; hm=hmap(p); Surf w=surfAt(p,hm); float l=fract(uTime*(.75+.5*aS.z)+aS.w*7.), pw=w.plunge*smoothstep(1.,.35,w.bore*.8)+w.bore*.35; pw*=smoothstep(.25,.6,w.A)*ok*edge;
+        vec3 P=vec3(p.x,swell(p,hm.y)+w.A*.75,p.y); P.xz-=dir*(1.05-1.5*l+(aS.z-.5)*.7); P.y+=(1.5*(.5+aS.x)*l-2.1*l*l)*(.5+w.A*.6);
+        float fineD=step(.45,aS.y), z=mix(.35+.75*l,.035,fineD)*step(.02,pw); vR=aS.x*6.28; vUv=uv; vA=pw*(1.-l)*smoothstep(0.,.12,l)*mix(.20,.75,fineD);
+        vec4 m=viewMatrix*vec4(P,1.); m.xy+=position.xy*z; gl_Position=projectionMatrix*m; }`,
+    fragmentShader: `varying vec2 vUv; varying float vA,vR; ${GLSL} void main(){ if(uUnder>.5) discard; vec2 q=vUv*2.-1.; float a=smoothstep(1.,.15,length(q)+(texture2D(uNoise,vUv*.35+vR).r-.5)*.7)*vA; gl_FragColor=vec4(uLight*.28+uHorizon*.28+uZenith*.3+vec3(.01,.25,.5)*uNight,a); }` }));
+  spray.frustumCulled = false; spray.renderOrder = 6; scene.add(spray);
 
   // Light shafts
   const ns = 26, shaftG = new THREE.PlaneGeometry(1, 1), shaft = new THREE.InstancedMesh(shaftG, new THREE.ShaderMaterial({

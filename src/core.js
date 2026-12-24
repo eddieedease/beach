@@ -130,27 +130,52 @@ export const U = {
 };
 
 // ---- Waves: the same function in JS (for the swimmer) and GLSL (for the sea) ----
-export function breaker(x, z, s, t) {
-  return Math.pow(.5 + .5 * Math.sin(s * .22 + t * .55 + .8 * Math.sin(x * .03) + .6 * Math.sin(z * .041 + 1)), 6);
+// Every wave is one crest travelling to the shore. X is the distance to that crest in metres (minus = the wave is
+// still coming). It rises as the water gets shallow, throws its lip where it is as high as the water is deep, then rolls on as foam.
+const PERIOD = 9;
+const phase = (x, z, s, t) => t / PERIOD + Math.log(1 + .0474 * Math.max(s, -12)) / .09 / PERIOD + .13 * Math.sin(x * .03) + .1 * Math.sin(z * .041 + 1);
+const swellAt = (x, z, n) => (.80 + .22 * Math.sin(n * 2.4) + .13 * Math.sin(n * 1.13)) * (.92 + .16 * Math.sin(x * .07 + n * 2.1) + .12 * Math.sin(z * .09 - n * 1.7)) * (.82 + .4 * U.uWind.value);
+const sech2 = (v) => { const c = Math.cosh(Math.min(Math.abs(v), 9)); return 1 / (c * c); };
+function surf(x, z, s, h, t) {
+  const th = phase(x, z, s, t), n = Math.floor(th), X = (th - n - .5) * PERIOD * (1.9 + .09 * Math.max(s, -12));
+  const As = .96 * swellAt(x, z, n) * lerp(.36, 1, sm(5, 1.5, h)) * (1 - sm(70, 130, s)), r = As / Math.max(h, .02);
+  const A = Math.min(As, .92 * h + .02) * sm(-.02, .12, h), steep = sm(.3, .8, r), bore = sm(1.05, 1.6, r), wf = lerp(3.2 + Math.max(s, 0) * .05, .95, steep), wb = 3.2 + Math.max(s, 0) * .05;
+  return { X, A, bore, curl: sm(.62, .85, r), y: A * (sech2(X / (X < 0 ? wf : wb)) - .16 * steep * Math.exp(-(((X + 2.6) / 1.7) ** 2))) };
 }
+function swash(x, z, s, t) {
+  const g = phase(x, z, s, t) - .44, n = Math.floor(g), q = g - n - .06;
+  return (.36 * swellAt(x, z, n) * sm(-.05, .06, q) * Math.pow(1 - clamp(q / .82), 1.5)) * (1 - sm(1, 8, s)) - .05;
+}
+export function breaker(x, z, s, t) { const w = surf(x, z, s, .09 * s, t); return Math.exp(-((w.X / 3.4) ** 2)) * clamp(w.A * 1.7); }
 export function waveH(x, z, t) {
-  const s = shore(x, z);
-  const off = sm(4, 70, s), band = sm(1, 9, s) * (1 - sm(30, 60, s));
+  const s = shore(x, z), off = sm(4, 70, s);
   return off * (.16 * Math.sin(x * .06 + z * .05 + t * .8) + .09 * Math.sin(-x * .11 + z * .13 + t * 1.15) + .05 * Math.sin(x * .27 + z * .16 + t * 1.7))
-    + .38 * band * breaker(x, z, s, t)
-    + .12 * Math.sin(t * .55 + .8 * Math.sin(x * .03) + .6 * Math.sin(z * .041 + 1) - .7);
+    + surf(x, z, s, -ground(x, z), t).y + swash(x, z, s, t);
 }
+// How hard a passing wave pushes you towards the beach, 0..1, and which way that is
+export function surge(x, z, t, out) {
+  const s = shore(x, z), w = surf(x, z, s, -ground(x, z), t), gx = shore(x + 1.5, z) - shore(x - 1.5, z), gz = shore(x, z + 1.5) - shore(x, z - 1.5), l = Math.hypot(gx, gz) || 1;
+  out.set(-gx / l, 0, -gz / l); return Math.max(w.curl, w.bore) * clamp(w.A * 1.8) * Math.exp(-(((w.X + .3) / 1.3) ** 2));
+}
+
 export const GLSL = /* glsl */`
 uniform float uTime,uNight,uDay,uFogD,uUnder,uBloom,uCover,uRain,uWet,uWind,uHaze; uniform sampler2D uHeight,uNoise;
 uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol,uMoon;
 vec2 hmap(vec2 p){ return texture2D(uHeight,p/${SIZE}.+.5).rg; }
-float wob(vec2 p){ return .8*sin(p.x*.03)+.6*sin(p.y*.041+1.); }
-float breaker(vec2 p,float s){ return pow(.5+.5*sin(s*.22+uTime*.55+wob(p)),6.); }
-float waveH(vec2 p,float s){
-  float off=smoothstep(4.,70.,s), band=smoothstep(1.,9.,s)*(1.-smoothstep(30.,60.,s));
-  return off*(.16*sin(p.x*.06+p.y*.05+uTime*.8)+.09*sin(-p.x*.11+p.y*.13+uTime*1.15)+.05*sin(p.x*.27+p.y*.16+uTime*1.7))
-    +.38*band*breaker(p,s)+.12*sin(uTime*.55+wob(p)-.7);
-}
+vec2 seaDir(vec2 p){ vec2 g=vec2(hmap(p+vec2(1.5,0.)).y-hmap(p-vec2(1.5,0.)).y,hmap(p+vec2(0.,1.5)).y-hmap(p-vec2(0.,1.5)).y); return g/max(length(g),.001); }
+float phase(vec2 p,float s){ return uTime/9.+log(1.+.0474*max(s,-12.))/.81+.13*sin(p.x*.03)+.1*sin(p.y*.041+1.); }
+float swellAt(vec2 p,float n){ return (.80+.22*sin(n*2.4)+.13*sin(n*1.13))*(.92+.16*sin(p.x*.07+n*2.1)+.12*sin(p.y*.09-n*1.7))*(.82+.4*uWind); }
+struct Surf{ float X,A,steep,curl,plunge,bore,wf,wb; };
+Surf surfAt(vec2 p,vec2 hm){ float s=max(hm.y,-12.), h=-hm.x, th=phase(p,s), n=floor(th); Surf w; w.X=(th-n-.5)*9.*(1.9+.09*s);
+  float As=.96*swellAt(p,n)*mix(.36,1.,smoothstep(5.,1.5,h))*(1.-smoothstep(70.,130.,s)), r=As/max(h,.02);
+  w.A=min(As,.92*h+.02)*smoothstep(-.02,.12,h); w.steep=smoothstep(.3,.8,r); w.curl=smoothstep(.62,.85,r)*(1.-smoothstep(1.3,1.75,r)); w.plunge=smoothstep(.7,1.3,r); w.bore=smoothstep(1.05,1.6,r);
+  w.wb=3.2+max(s,0.)*.05; w.wf=mix(w.wb,.95,w.steep); return w; }
+// Side view of a wave: x = how far the water is thrown forward, y = its height
+vec2 profile(Surf w,float X,float lod){ float a=X/(X<0.?w.wf:w.wb), c=1./cosh(min(abs(a),9.)), y=c*c-.16*w.steep*exp(-pow((X+2.6)/1.7,2.));
+  float q=(X+.34)/(X<-.34?.34:1.1), l=exp(-q*q)*w.curl*lod, d=(X+.42)/.30; return vec2(-l*(.55+.95*w.plunge),y-exp(-d*d)*w.curl*w.plunge*w.plunge*.62*lod)*w.A; }
+float swash(vec2 p,float s){ float g=phase(p,s)-.44, n=floor(g), q=g-n-.06; return .36*swellAt(p,n)*smoothstep(-.05,.06,q)*pow(1.-clamp(q/.82,0.,1.),1.5)*(1.-smoothstep(1.,8.,s))-.05; }
+float swell(vec2 p,float s){ return smoothstep(4.,70.,s)*(.16*sin(p.x*.06+p.y*.05+uTime*.8)+.09*sin(-p.x*.11+p.y*.13+uTime*1.15)+.05*sin(p.x*.27+p.y*.16+uTime*1.7)); }
+float waveH(vec2 p,vec2 hm){ Surf w=surfAt(p,hm); return swell(p,hm.y)+profile(w,w.X,0.).y+swash(p,hm.y); }
 float caustic(vec2 p){
   vec2 q=p*1.7; float c=0., t=uTime*.7;
   for(int i=0;i<3;i++){ float f=float(i);

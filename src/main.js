@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { AOPass } from './ao.js';
 import { buildGrass } from './grass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { A0, ISLE, U, V3, clamp, lerp, ground, shore, at, waveH, cullCells } from './core.js';
+import { A0, ISLE, U, V3, clamp, lerp, ground, shore, at, waveH, surge, cullCells } from './core.js';
 import { buildLand, spots, jetty } from './land.js';
 import { floorAt as standAt, resolve } from './collide.js';
 import { buildCozy } from './cozy.js';
@@ -44,7 +44,7 @@ function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; b
 const [sx, sz] = at(A0, -8.5), P = { pos: V3(sx, ground(sx, sz) + 1.65, sz), vel: V3(), yaw: Math.PI + .12, pitch: -.03, mode: 'walk', bob: 0, seat: null, from: V3(), sit: 0 };
 addEventListener('resize', resize); resize();
 const K = {}, joy = { x: 0, y: 0 }; let playing = false, started = false, t = 20, breath = 3, stepD = 0, left = false, wasUnder = false, tour = 0;
-const EYE = 1.65, fwd = V3(), right = V3(), want = V3(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EYE = 1.65, fwd = V3(), right = V3(), want = V3(), wash = V3(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function floorAt(x, z, y) {
   return standAt(x, z, y - EYE);
@@ -58,7 +58,8 @@ function move(dt) {
   }
   const W = waveH(p.x, p.z, t), fl = floorAt(p.x, p.z, p.y), dep = W - ground(p.x, p.z), under = p.y < W - .02;
   fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); right.set(-fwd.z, 0, fwd.x);
-  const swim = P.mode === 'swim';
+  const swim = P.mode === 'swim', push = surge(p.x, p.z, t, wash); P.surf = swim && push > .35 ? (P.surf || 0) + dt : 0;
+  if (push > .02 && p.y < W + 1.7 && fl < W - .1) p.addScaledVector(wash, push * dt * (under && dep > 1.6 ? .5 : swim ? 3 : .8)); // the wave takes you along
   if (swim) {
     // Looking down lets you dive; otherwise you float along the surface
     const pi = under || P.pitch < -.35 ? P.pitch : Math.min(0, 0); want.copy(fwd).multiplyScalar(Math.cos(pi)); want.y = Math.sin(pi); want.multiplyScalar(mz).addScaledVector(right, mx);
@@ -66,7 +67,7 @@ function move(dt) {
     v.lerp(want, 1 - Math.exp(-dt * 2.1)); p.addScaledVector(v, dt);
     const top = waveH(p.x, p.z, t) + .17, gy = ground(p.x, p.z) + .45;
     if (p.y > top) { p.y = lerp(p.y, top, 1 - Math.exp(-dt * 9)); v.y = Math.min(v.y, 0); }
-    else if (p.y > top - .38 && want.y > -.25) p.y = lerp(p.y, top, 1 - Math.exp(-dt * 2.6));
+    else if (p.y > top - (dep < 3.2 ? 1.2 : .38) && want.y > -.25) p.y = lerp(p.y, top, 1 - Math.exp(-dt * (dep < 3.2 ? 7 : 2.6)));
     if (p.y < gy) { p.y = gy; v.y = Math.max(0, v.y); }
     if (dep < 1.32 && (p.y > W - .25 || dep < .85)) { P.mode = 'walk'; v.y = 0; }
   } else {
@@ -112,6 +113,7 @@ const FINDS = [
   ['Warm rain', () => U.uRain.value > .5 && !isU() && !sky.sheltered(P.pos), 'Warm rain. The flowers have been hoping for this.'],
   ['Rain on the thatch', () => U.uRain.value > .4 && !!P.seat && sky.sheltered(P.pos), 'Rain on the thatch, and nowhere you need to be.'],
   ['Morning mist', () => U.uMist.value > .6 && !isU() && U.uSun.value.y < .45, 'Mist, lying on the water like a blanket.'],
+  ['Bodysurfing', () => P.surf > .5, 'The wave carried you all the way in. Again?'],
   ['A message in a bottle', () => near(spots.bottle, 2.6), '“Nothing to do today. Again tomorrow, hopefully.”'],
   ['The lookout', () => Math.hypot(P.pos.x, P.pos.z - 3) < 4, 'The top of the island. Sit a while.'],
   ['Clownfish at home', () => isU() && spots.anemones.slice(0, 22).some((a) => near(a, 2.6)), 'Clownfish, tucked into their anemone.'],

@@ -25,7 +25,7 @@ export function buildWeather(scene) {
   // Rings on the water, tiny crowns on the ground
   const rings = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 1500, new THREE.ShaderMaterial({ uniforms: { ...U, uHut: hut }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `attribute vec3 aS; varying vec2 vUv; varying float vA,vL,vW; ${GLSL} ${roof}
     void main(){ float cyc=uTime*(1.1+aS.z*.7)+aS.x*9., k=floor(cyc), l=fract(cyc); vec2 r=fract(sin(vec2(k*12.99+aS.x*311.7,k*78.23+aS.y*183.3))*43758.5), C=vec2(26.); vec2 q=mod(r*C-cameraPosition.xz,C)-C*.5, p=q+cameraPosition.xz;
-      vec2 hm=hmap(p); float w=waveH(p,hm.y); vW=step(hm.x,w); float y=max(hm.x,w)+.02, s=mix(.05,.30,vW)*(.35+l); vUv=uv; vL=l; vA=step(aS.y,uRain)*open(p)*smoothstep(13.,8.,length(q));
+      vec2 hm=hmap(p); float w=waveH(p,hm); vW=step(hm.x,w); float y=max(hm.x,w)+.02, s=mix(.05,.30,vW)*(.35+l); vUv=uv; vL=l; vA=step(aS.y,uRain)*open(p)*smoothstep(13.,8.,length(q));
       vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]); vec3 P=vW>.5?vec3(p.x,y,p.y)+position*s:vec3(p.x,y,p.y)+R*position.x*.07+vec3(0.,(.5-position.z)*.05,0.); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
     fragmentShader: `varying vec2 vUv; varying float vA,vL,vW; ${GLSL} void main(){ vec2 q=vUv*2.-1.; float a; if(vW>.5){ float r=length(q); a=smoothstep(.16,.0,abs(r-.8))*(1.-vL)*.55; } else { vec2 d=vec2(q.x,q.y+1.); a=smoothstep(.22,.0,abs(length(d)-vL*1.7))*step(-.9,q.y)*(1.-vL)*.28; } gl_FragColor=vec4(uHorizon*.8+uLight*.14+uZenith*.4+.03,a*vA); }` }));
   return {
