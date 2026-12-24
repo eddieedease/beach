@@ -45,9 +45,9 @@ function terrain() {
     rough: `roughnessFactor=mix(1.,.34,wet);`,
     normal: `
       vec2 rp=((n3.ba-.5)*.42*near+(n4.ba-.5)*.5*exp(-dist*.3))*(1.-wet*.8)+(n2.ba-.5)*mix(.34,.75,smoothstep(.5,1.1,vW.y))*(1.-wet*.7)*(1.-g*.7)+(texture2D(uNoise,vW.xz*.71+.3).ba-.5)*.5*exp(-dist*.05)*(1.-wet)*(1.-g); // trodden, dimpled dry sand
-      rp+=vec2(.8,.35)*cos(dot(vW.xz,vec2(17.,7.))+n1.r*30.+n2.r*7.)*.10*exp(-dist*.09)*smoothstep(.45,.62,n1.g)*(1.-wet)*(1.-g)*smoothstep(.5,.9,vW.y); // wind ripples
+      rp+=vec2(.8,.35)*cos(dot(vW.xz,vec2(17.,7.))+3.*sin(vW.x*.37+1.6*sin(vW.z*.29))+2.*sin(vW.z*.83-vW.x*.52))*.10*exp(-dist*.09)*smoothstep(.45,.62,n1.g)*(1.-wet)*(1.-g)*smoothstep(.5,.9,vW.y); // wind ripples
       float under=smoothstep(-.4,-1.4,vW.y)*(1.-reef);
-      rp+=vec2(.45,.9)*cos(vW.x*2.2+vW.z*4.6+n1.r*16.+n2.r*4.)*.22*under*exp(-dist*.045);
+      rp+=vec2(.45,.9)*cos(vW.x*2.2+vW.z*4.6+2.4*sin(vW.x*.31+1.7*sin(vW.z*.23))+1.5*sin(vW.z*.57-vW.x*.41))*.22*under*exp(-dist*.045);
       normal=normalize(normal+(viewMatrix*vec4(rp.x,0.,rp.y,0.)).xyz);`,
   });
   const all = new THREE.Group(); for (const g of tiles) { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; all.add(m); } return all;

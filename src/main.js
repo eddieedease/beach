@@ -38,7 +38,7 @@ const lens = new ShaderPass({
 });
 composer.addPass(new RenderPass(scene, cam)); composer.addPass(ao); composer.addPass(bloom); composer.addPass(lens); composer.addPass(new OutputPass());
 let quality = Math.min(devicePixelRatio, 2), baseFov = 68;
-function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; baseFov = w < h ? 80 : 68; cam.fov = P.seat?.fov || baseFov; cam.updateProjectionMatrix(); renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(quality); composer.setSize(w, h); }
+function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; baseFov = w < h ? 80 : 68; cam.fov = P.seat?.fov || baseFov; cam.updateProjectionMatrix(); renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(1); composer.setSize(Math.floor(w * quality), Math.floor(h * quality)); } // whole pixels only
 
 // ---- Player ---------------------------------------------------------------
 const [sx, sz] = at(A0, -8.5), P = { pos: V3(sx, ground(sx, sz) + 1.65, sz), vel: V3(), yaw: Math.PI + .12, pitch: -.03, mode: 'walk', bob: 0, seat: null, from: V3(), sit: 0 };
