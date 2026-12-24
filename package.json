@@ -1,0 +1,9 @@
+{
+  "name": "somewhere-warm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "0.188.0" }
+}

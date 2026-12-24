@@ -1,0 +1,269 @@
+// Shared maths, terrain shape, baked textures, GLSL chunks and mesh helpers.
+import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const SIZE = 640, N = 512, A0 = Math.PI / 2; // A0: the direction of the main beach
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+let seed = 20261224;
+export const reseed = (n) => { seed = n; };
+export const rnd = (a = 1, b) => {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return b === undefined ? r * a : a + r * (b - a);
+};
+export const pick = (a) => a[Math.floor(rnd(a.length))];
+
+const hash = (x, y) => {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const mod = (a, n) => ((a % n) + n) % n;
+export function vnoise(x, y, per = 0) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const h = per ? (a, b) => hash(mod(a, per), mod(b, per)) : hash;
+  return lerp(lerp(h(ix, iy), h(ix + 1, iy), u), lerp(h(ix, iy + 1), h(ix + 1, iy + 1), u), v);
+}
+export function fbm(x, y, o = 4) {
+  let s = 0, a = .5, n = 0;
+  for (let i = 0; i < o; i++) { s += a * vnoise(x, y); n += a; a *= .5; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; }
+  return s / n;
+}
+
+// ---- Island shape -------------------------------------------------------
+export const coastR = (a) => 95 + 10 * Math.sin(2 * a + .6) + 6 * Math.sin(3 * a + 2) + 3 * Math.sin(7 * a);
+export const seaward = (x, z) => Math.hypot(x, z) - coastR(Math.atan2(z, x)); // metres out from the waterline
+export const at = (a, s) => { const r = coastR(a) + s; return [Math.cos(a) * r, Math.sin(a) * r]; };
+const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+function heightFn(x, z) {
+  const a = Math.atan2(z, x), s = Math.hypot(x, z) - coastR(a);
+  if (s > 0) {
+    let h = -20 * (1 - Math.exp(-s / 220)) + (fbm(x * .04, z * .04, 3) - .5) * 1.6 * sm(10, 60, s);
+    const m = sm(1.35, .9, angDiff(a, A0)) * sm(40, 58, s) * sm(180, 130, s);
+    if (m > 0) h = Math.min(h + m * Math.max(0, fbm(x * .06 + 40, z * .06, 4) - .47) * 22, Math.max(h, -1.7));
+    return h;
+  }
+  const d = -s;
+  return 1.9 * (1 - Math.exp(-d / 18))
+    + sm(12, 28, d) * fbm(x * .07, z * .07, 3) * 1.3
+    + sm(24, 88, d) * (11 + fbm(x * .035 + 9, z * .035, 4) * 7);
+}
+
+const field = new Float32Array(N * N * 2);
+const texel = (i) => (i + .5) / N * SIZE - SIZE / 2;
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const x = texel(i), z = texel(j), k = (j * N + i) * 2;
+  field[k] = heightFn(x, z); field[k + 1] = seaward(x, z);
+}
+function sample(x, z, c) {
+  const u = clamp((x / SIZE + .5) * N - .5, 0, N - 1.001), v = clamp((z / SIZE + .5) * N - .5, 0, N - 1.001);
+  const i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j, k = (j * N + i) * 2 + c;
+  return lerp(lerp(field[k], field[k + 2], fx), lerp(field[k + N * 2], field[k + N * 2 + 2], fx), fy);
+}
+export const ground = (x, z) => sample(x, z, 0);
+export const shore = (x, z) => sample(x, z, 1);
+
+// ---- Baked textures -----------------------------------------------------
+const hf = new Uint16Array(N * N * 4);
+for (let i = 0; i < N * N; i++) {
+  hf[i * 4] = THREE.DataUtils.toHalfFloat(field[i * 2]);
+  hf[i * 4 + 1] = THREE.DataUtils.toHalfFloat(field[i * 2 + 1]);
+}
+const heightTex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
+heightTex.minFilter = heightTex.magFilter = THREE.LinearFilter; heightTex.needsUpdate = true;
+
+function makeNoise() {
+  const n = 256, H = [0, 1].map((c) => {
+    const f = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      let s = 0, a = .5, p = c ? 8 : 4;
+      for (let o = 0; o < 5; o++) { s += a * vnoise(i / n * p + o * p * 3, j / n * p + c * p * 5, p); a *= .52; p *= 2; }
+      f[j * n + i] = s;
+    }
+    return f;
+  });
+  const d = new Uint8Array(n * n * 4), g = (f, i, j) => f[mod(j, n) * n + mod(i, n)];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const k = (j * n + i) * 4, f = H[0];
+    d[k] = clamp((H[0][j * n + i] - .15) / .7) * 255; d[k + 1] = clamp((H[1][j * n + i] - .15) / .7) * 255;
+    d[k + 2] = clamp((g(f, i + 1, j) - g(f, i - 1, j)) * 6 + .5) * 255;
+    d[k + 3] = clamp((g(f, i, j + 1) - g(f, i, j - 1)) * 6 + .5) * 255;
+  }
+  const t = new THREE.DataTexture(d, n, n); // rg: two noises, ba: slope of the first
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+}
+
+const V3 = (...a) => new THREE.Vector3(...a);
+export const U = {
+  uTime: { value: 0 }, uHeight: { value: heightTex }, uNoise: { value: makeNoise() },
+  uSun: { value: V3(0, 1, 0) }, uSunCol: { value: V3(1, 1, 1) }, uLight: { value: V3(0, 1, 0) },
+  uZenith: { value: V3() }, uHorizon: { value: V3() }, uCloud: { value: V3() },
+  uNight: { value: 0 }, uDay: { value: 1 }, uFogCol: { value: V3() }, uFogD: { value: .03 }, uUnder: { value: 0 },
+};
+
+// ---- Waves: the same function in JS (for the swimmer) and GLSL (for the sea) ----
+export function breaker(x, z, s, t) {
+  return Math.pow(.5 + .5 * Math.sin(s * .22 + t * .55 + .8 * Math.sin(x * .03) + .6 * Math.sin(z * .041 + 1)), 6);
+}
+export function waveH(x, z, t) {
+  const s = shore(x, z);
+  const off = sm(4, 70, s), band = sm(1, 9, s) * (1 - sm(30, 60, s));
+  return off * (.16 * Math.sin(x * .06 + z * .05 + t * .8) + .09 * Math.sin(-x * .11 + z * .13 + t * 1.15) + .05 * Math.sin(x * .27 + z * .16 + t * 1.7))
+    + .38 * band * breaker(x, z, s, t)
+    + .12 * Math.sin(t * .55 + .8 * Math.sin(x * .03) + .6 * Math.sin(z * .041 + 1) - .7);
+}
+export const GLSL = /* glsl */`
+uniform float uTime,uNight,uDay,uFogD,uUnder; uniform sampler2D uHeight,uNoise;
+uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol;
+vec2 hmap(vec2 p){ return texture2D(uHeight,p/${SIZE}.+.5).rg; }
+float wob(vec2 p){ return .8*sin(p.x*.03)+.6*sin(p.y*.041+1.); }
+float breaker(vec2 p,float s){ return pow(.5+.5*sin(s*.22+uTime*.55+wob(p)),6.); }
+float waveH(vec2 p,float s){
+  float off=smoothstep(4.,70.,s), band=smoothstep(1.,9.,s)*(1.-smoothstep(30.,60.,s));
+  return off*(.16*sin(p.x*.06+p.y*.05+uTime*.8)+.09*sin(-p.x*.11+p.y*.13+uTime*1.15)+.05*sin(p.x*.27+p.y*.16+uTime*1.7))
+    +.38*band*breaker(p,s)+.12*sin(uTime*.55+wob(p)-.7);
+}
+float caustic(vec2 p){
+  vec2 q=p*1.7; float c=0., t=uTime*.7;
+  for(int i=0;i<3;i++){ float f=float(i);
+    q+=vec2(sin(q.y*1.3+t+f*2.1),cos(q.x*1.2-t*.8+f))*.55;
+    c+=1.-abs(sin(q.x+f)*cos(q.y*1.1-f)); q=q.yx*1.25+1.7; }
+  return min(pow(c/3.,7.)*6.,2.2);
+}
+vec3 skyColor(vec3 d,float detail){
+  float y=max(d.y,0.);
+  vec3 c=mix(uHorizon,uZenith,pow(1.-exp(-y*3.4),.8));
+  float sd=max(dot(d,uSun),0.);
+  c+=uSunCol*(pow(sd,8.)*.10+pow(sd,90.)*.22)*uDay;
+  if(d.y>.015){
+    vec2 q=d.xz/(d.y+.12);
+    vec2 w=vec2(uTime*.0012,uTime*.0007);
+    float n=texture2D(uNoise,q*.055+w).r*.62+texture2D(uNoise,q*.17+w*1.7).g*.28+texture2D(uNoise,q*.45+w*2.).r*.14*detail;
+    float cl=smoothstep(.54,.80,n)*smoothstep(.015,.2,d.y);
+    c=mix(c,uCloud*(1.12-.4*smoothstep(.62,.95,n))+uSunCol*pow(sd,12.)*.35*uDay,cl*.85);
+    c+=(1.-cl)*uSunCol*smoothstep(.99955,.9998,dot(d,uSun))*14.*uDay;
+    if(uNight>.01){
+      vec3 md=normalize(vec3(-.35,.62,.7)); float m=dot(d,md);
+      c+=uNight*(1.-cl*.8)*(vec3(.95,.97,1.)*smoothstep(.99935,.9995,m)*1.6+vec3(.12,.18,.3)*pow(max(m,0.),60.));
+      vec3 g=floor(d*170.); float h=fract(sin(dot(g,vec3(12.99,78.23,37.72)))*43758.55);
+      vec3 f=fract(d*170.)-.5;
+      c+=uNight*(1.-cl)*step(.9965,h)*smoothstep(.45,.0,length(f))*(.6+.4*sin(uTime*2.+h*900.))*smoothstep(0.,.25,d.y)*vec3(1.3,1.35,1.6);
+      float mw=exp(-pow(dot(d,normalize(vec3(.7,.25,-.55)))*3.2,2.));
+      c+=uNight*mw*vec3(.030,.034,.06)*(.4+texture2D(uNoise,d.xz*.5).r*1.6)*(1.-cl);
+    }
+  }
+  return c;
+}`;
+
+// Adds world-space tint, caustics, wind sway and custom snippets to a built-in material.
+export function patch(mat, { vert = '', frag = '', normal = '', rough = '', key = '' } = {}) {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\nuniform float uTime; attribute float aSway; varying vec3 vW;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float ph=float(gl_InstanceID)*1.7; vec3 org=instanceMatrix[3].xyz;
+        #else
+          float ph=0.; vec3 org=vec3(0.);
+        #endif
+        ${vert}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 wp=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          wp=instanceMatrix*wp;
+        #endif
+        vW=(modelMatrix*wp).xyz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${GLSL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${frag}
+        if(vW.y<.1){ float dp=max(-vW.y,0.);
+          diffuseColor.rgb*=exp(-dp*vec3(.13,.022,.012));
+          diffuseColor.rgb*=.86+caustic(vW.xz+vW.y*.35)*.8*smoothstep(0.,.7,dp)*exp(-dp*.09)*uDay; }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`);
+  };
+  mat.customProgramCacheKey = () => key + vert.length + '_' + frag.length + '_' + normal.length;
+  return mat;
+}
+export const SWAY = `float sw=sin(uTime*1.1+org.x*.13+org.z*.09)+.45*sin(uTime*2.7+position.x*1.3+position.z+org.x);
+  transformed.x+=aSway*sw*.5; transformed.z+=aSway*sw*.25; transformed.y+=aSway*sin(uTime*3.1+position.x*2.+position.z*2.4+org.z)*.12;`;
+
+// Collects triangles with vertex colours into a single geometry.
+const col = new THREE.Color(), nrm = new THREE.Matrix3();
+export class Mesher {
+  p = []; n = []; c = []; s = [];
+  add(geo, { pos = [0, 0, 0], rot = [0, 0, 0], scale = 1, color = '#fff', sway = 0, matrix } = {}) {
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, Q = g.attributes.normal;
+    const m = matrix || new THREE.Matrix4().compose(V3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
+      Array.isArray(scale) ? V3(...scale) : V3(scale, scale, scale));
+    nrm.getNormalMatrix(m);
+    for (let i = 0; i < P.count; i++) {
+      const v = V3().fromBufferAttribute(P, i), o = v.clone(), n = V3().fromBufferAttribute(Q, i).applyMatrix3(nrm).normalize();
+      v.applyMatrix4(m); this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z);
+      col.set(typeof color === 'function' ? color(o, v) : color); this.c.push(col.r, col.g, col.b);
+      this.s.push(typeof sway === 'function' ? sway(v) : sway);
+    }
+    return this;
+  }
+  tri(a, b, c, color, sway = [0, 0, 0], normal) {
+    const n = normal || V3().subVectors(b, a).cross(V3().subVectors(c, a)).normalize();
+    [a, b, c].forEach((v, i) => {
+      this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z);
+      col.set(Array.isArray(color) ? color[i] : color); this.c.push(col.r, col.g, col.b); this.s.push(sway[i]);
+    });
+  }
+  quad(a, b, c, d, color, sway = [0, 0, 0, 0], normal) {
+    const k = Array.isArray(color) ? color : [color, color, color, color];
+    this.tri(a, b, c, [k[0], k[1], k[2]], [sway[0], sway[1], sway[2]], normal);
+    this.tri(a, c, d, [k[0], k[2], k[3]], [sway[0], sway[2], sway[3]], normal);
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    for (const [k, a, i] of [['position', this.p, 3], ['normal', this.n, 3], ['color', this.c, 3], ['aSway', this.s, 1]])
+      g.setAttribute(k, new THREE.Float32BufferAttribute(a, i));
+    return g;
+  }
+}
+export function smoothSphere(detail) { // indexed, so normals come out smooth
+  const g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('uv'); g.deleteAttribute('normal'); return mergeVertices(g, 1e-4);
+}
+// Splits instances into map cells so whole cells can be skipped when far away or off screen.
+const cells = [];
+export function scatter(geo, mat, list, { cell = 34, far = 400, near = -1e9, ...o } = {}) {
+  const by = new Map(), g = new THREE.Group();
+  for (const e of list) { const k = Math.floor(e.p[0] / cell) + ',' + Math.floor(e.p[2] / cell); by.has(k) ? by.get(k).push(e) : by.set(k, [e]); }
+  for (const l of by.values()) { const m = instances(geo, mat, l, o); m.boundingSphere.userR = Math.max(...l.map((e) => Math.hypot(e.p[0] - m.boundingSphere.center.x, e.p[2] - m.boundingSphere.center.z))); g.add(m); cells.push({ m, far, near }); }
+  return g;
+}
+export function cullCells(p) { for (const { m, far, near } of cells) { const b = m.boundingSphere, d = Math.hypot(b.center.x - p.x, b.center.z - p.z) - b.userR; m.visible = d < far && d >= near; } }
+export function lumpy(detail, amt, freq, sd = 0) {
+  const g = smoothSphere(detail), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const v = V3().fromBufferAttribute(P, i);
+    const k = 1 + amt * (fbm(v.x * freq + sd + 5, v.y * freq + v.z * freq * .8 + sd, 3) - .5) * 2;
+    P.setXYZ(i, v.x * k, v.y * k, v.z * k);
+  }
+  g.computeVertexNormals(); return g;
+}
+export function instances(geo, mat, list, { cast = true, receive = true } = {}) {
+  const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D();
+  list.forEach((e, i) => {
+    o.position.set(...e.p); o.rotation.set(e.rx || 0, e.ry || 0, e.rz || 0);
+    Array.isArray(e.s) ? o.scale.set(...e.s) : o.scale.setScalar(e.s ?? 1);
+    o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+    if (e.c) m.setColorAt(i, col.set(e.c));
+  });
+  m.castShadow = cast; m.receiveShadow = receive; m.computeBoundingSphere(); return m;
+}
+export { V3 };
