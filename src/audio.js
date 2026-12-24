@@ -1,7 +1,9 @@
 // Everything you hear is synthesised here: no samples.
 import { breaker, clamp, shore, lerp } from './core.js';
 export function makeAudio() {
-  let c, master, sea, seaF, hiss, wind, under, tone, muted = false, gull = 6, crick = 0, nb;
+  let c, master, sea, seaF, hiss, wind, under, tone, muted = false, gull = 6, crick = 0, nb, tune = false, beat = 0, bar = 0;
+  const PENTA = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+  const pluck = (f, vol, delay = 0) => { blip(f, f * 1.0005, 1.5, vol, 'sine', delay); blip(f * 3, f * 3, .25, vol * .22, 'sine', delay); };
   const noise = (sec, brown) => { const b = c.createBuffer(2, c.sampleRate * sec, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; d[i] = brown ? (l = (l + .02 * w) / 1.02) * 3.5 : w; } } return b; };
   const loop = (buf, type, f, q = .5) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(tone); s.start(); return [g, fl]; };
   const blip = (f0, f1, dur, vol, type = 'sine', delay = 0) => { const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .2); g.gain.exponentialRampToValueAtTime(.0001, t + dur); p.pan.value = Math.random() * 1.4 - .7; o.connect(g).connect(p).connect(tone); o.start(t); o.stop(t + dur + .05); };
@@ -11,10 +13,20 @@ export function makeAudio() {
     pause() { c?.suspend(); }, toggle() { return muted = !muted; },
     step(wet) { wet ? puff(900, .28, .11) : puff(1500 + Math.random() * 500, .16, .045); }, splash(v = 1) { puff(700, .9, .4 * v, 'lowpass'); puff(2600, .6, .13 * v); },
     bubbles() { if (c) for (let i = 0; i < 7; i++) blip(260 + Math.random() * 300, 620 + Math.random() * 700, .09, .035, 'sine', i * .07 + Math.random() * .06); },
+    note(i) { if (c) { pluck(PENTA[i], .075); pluck(PENTA[i] * 2, .02, .06); } }, music(on) { tune = on; beat = 0; },
+    lantern() { puff(420, 1.4, .1, 'lowpass'); if (c) [392, 523.25, 783.99].forEach((f, i) => pluck(f, .035, .25 + i * .22)); },
+    munch() { puff(1900, .12, .06); if (c) [659.25, 880].forEach((f, i) => pluck(f, .025, .1 + i * .1)); }, sow() { puff(3400, .3, .035); if (c) for (let i = 0; i < 4; i++) pluck(PENTA[4 + Math.floor(Math.random() * 6)], .028, .15 + i * .13); },
+    blow() { puff(1100, 1.8, .16); },
+    purr() { if (!c) return; const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), d = c.createGain(), v = c.createGain(); s.buffer = nb; s.loop = true; f.type = 'lowpass'; f.frequency.value = 260; o.frequency.value = 23; d.gain.value = .5; g.gain.value = .5; v.gain.setValueAtTime(0, t); for (let i = 0; i < 4; i++) { v.gain.linearRampToValueAtTime(.55, t + i * 1.1 + .5); v.gain.linearRampToValueAtTime(.12, t + i * 1.1 + 1.1); } v.gain.linearRampToValueAtTime(0, t + 4.8); o.connect(d).connect(g.gain); s.connect(f).connect(g).connect(v).connect(tone); s.start(t); o.start(t); s.stop(t + 5); o.stop(t + 5); },
+    whale(vol) { if (c) [[170, 310, 2.2, 0], [310, 205, 2.6, 1.9], [240, 390, 1.6, 4.6], [390, 180, 3, 6]].forEach(([a, b, d, w]) => { blip(a, b, d, .13 * vol, 'sine', w); blip(a * 1.5, b * 1.5, d, .03 * vol, 'sine', w + .05); }); },
     chime() { if (c) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => blip(f, f * 1.001, 1.8, .035, 'sine', i * .11)); },
-    update(dt, t, p, isUnder, night, quiet) {
+    update(dt, t, p, isUnder, night, quiet, player) {
       if (!c || c.state !== 'running') return; const now = c.currentTime, set = (a, v, k = .15) => a.setTargetAtTime(v, now, k), s = shore(p.x, p.z), near = clamp(1 - Math.abs(s - 3) / 85, .14), b = breaker(p.x, p.z, 7, t), wash = breaker(p.x, p.z, 1, t - .8);
       set(master.gain, muted ? 0 : quiet ? .35 : .85, .4); set(tone.frequency, isUnder ? 420 : 18000, .08); set(sea.gain, near * (.32 + .75 * b)); set(seaF.frequency, 380 + 900 * b); set(hiss.gain, near * (.006 + .055 * wash)); set(wind.gain, .07 + .05 * Math.sin(t * .23) + (p.y > 9 ? .09 : 0)); set(under.gain, isUnder ? 1.1 : 0);
+      if (tune && !quiet && (beat -= dt) < 0) { // a lazy kalimba, softer as you walk away
+        beat = .36; bar = (bar + 1) % 32; const v = clamp(1 - Math.hypot(p.x - player.x, p.y - player.y, p.z - player.z) / 42) ** 1.6, root = [130.81, 110, 87.31, 98][bar >> 3];
+        if (v > .01) { if (bar % 8 === 0) { blip(root, root, 2.8, .07 * v, 'triangle'); blip(root * 1.5, root * 1.5, 2.6, .028 * v, 'triangle', .02); } if (bar % 8 === 4) blip(root * 2, root * 2, 1.2, .03 * v, 'triangle'); if (bar % 2 === 0 ? Math.random() < .72 : Math.random() < .28) pluck(PENTA[clamp(Math.round(4 + 3.5 * Math.sin(bar * .55) + Math.random() * 3 - 1.5), 0, 9)], .06 * v); }
+      }
       if ((gull -= dt) < 0) { gull = 7 + Math.random() * 16; if (!isUnder && night < .4) { const n = 2 + Math.floor(Math.random() * 4), f = 1150 + Math.random() * 350; for (let i = 0; i < n; i++) blip(f * 1.25, f * .78, .3, .016, 'triangle', i * .37); } }
       if ((crick -= dt) < 0) { crick = .55 + Math.random() * .5; if (night > .5 && !isUnder && s < 0) for (let i = 0; i < 3; i++) blip(4300, 4250, .045, .008 * lerp(.4, 1, clamp(-s / 30)), 'sine', i * .065); }
     },

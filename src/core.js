@@ -42,7 +42,7 @@ export const seaward = (x, z) => Math.hypot(x, z) - coastR(Math.atan2(z, x)); //
 export const at = (a, s) => { const r = coastR(a) + s; return [Math.cos(a) * r, Math.sin(a) * r]; };
 const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-function heightFn(x, z) {
+function mainland(x, z) {
   const a = Math.atan2(z, x), s = Math.hypot(x, z) - coastR(a);
   if (s > 0) {
     let h = -20 * (1 - Math.exp(-s / 220)) + (fbm(x * .04, z * .04, 3) - .5) * 1.6 * sm(10, 60, s);
@@ -56,17 +56,35 @@ function heightFn(x, z) {
     + sm(24, 88, d) * (11 + fbm(x * .035 + 9, z * .035, 4) * 7);
 }
 
+// A small islet off the beach, joined by a sandbar you can wade across, and a level clearing for the hot spring
+const place = (a, s) => { const [x, z] = at(a, s); return { a, x, z }; };
+export const ISLE = { ...place(A0 - .85, 62), r: 19 }, SPRING = place(A0 + .58, -34), HUT = place(A0 + .36, -13);
+SPRING.y = mainland(SPRING.x, SPRING.z);
+const isleD = (x, z) => { const dx = x - ISLE.x, dz = z - ISLE.z, q = Math.atan2(dz, dx); return Math.hypot(dx, dz) - ISLE.r * (1 + .07 * Math.sin(3 * q + 1) + .04 * Math.sin(5 * q)); };
+const B0 = at(ISLE.a, -1), BX = ISLE.x - B0[0], BZ = ISLE.z - B0[1], BL = Math.hypot(BX, BZ);
+function heightFn(x, z) {
+  let h = mainland(x, z); const d = isleD(x, z);
+  if (d < 90) h = Math.max(h, d > 0 ? -20 * (1 - Math.exp(-d / 55)) : 1.7 * (1 - Math.exp(d / 6)) + sm(4, 16, -d) * (1 + fbm(x * .1, z * .1, 3) * .6));
+  const u = ((x - B0[0]) * BX + (z - B0[1]) * BZ) / BL / BL, w = ((x - B0[0]) * BZ - (z - B0[1]) * BX) / BL + 1.6 * Math.sin(u * Math.PI * 2);
+  if (u > 0 && u < 1) h = Math.max(h, -.3 - .22 * Math.sin(Math.PI * u) - (w / 6.5) ** 2 * 1.2);
+  return lerp(h, SPRING.y, sm(10, 5.5, Math.hypot(x - SPRING.x, z - SPRING.z)));
+}
+function shoreFn(x, z) { // smooth union of both coastlines
+  const s = seaward(x, z), i = isleD(x, z), d = i < 0 ? i * 1.9 : i, k = clamp(.5 + .5 * (d - s) / 10); return lerp(d, s, k) - 10 * k * (1 - k);
+}
+
 const field = new Float32Array(N * N * 2);
 const texel = (i) => (i + .5) / N * SIZE - SIZE / 2;
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = texel(i), z = texel(j), k = (j * N + i) * 2;
-  field[k] = heightFn(x, z); field[k + 1] = seaward(x, z);
+  field[k] = heightFn(x, z); field[k + 1] = shoreFn(x, z);
 }
 function sample(x, z, c) {
   const u = clamp((x / SIZE + .5) * N - .5, 0, N - 1.001), v = clamp((z / SIZE + .5) * N - .5, 0, N - 1.001);
   const i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j, k = (j * N + i) * 2 + c;
   return lerp(lerp(field[k], field[k + 2], fx), lerp(field[k + N * 2], field[k + N * 2 + 2], fx), fy);
 }
+export { texel };
 export const ground = (x, z) => sample(x, z, 0);
 export const shore = (x, z) => sample(x, z, 1);
 
@@ -107,7 +125,7 @@ export const U = {
   uTime: { value: 0 }, uHeight: { value: heightTex }, uNoise: { value: makeNoise() },
   uSun: { value: V3(0, 1, 0) }, uSunCol: { value: V3(1, 1, 1) }, uLight: { value: V3(0, 1, 0) },
   uZenith: { value: V3() }, uHorizon: { value: V3() }, uCloud: { value: V3() },
-  uNight: { value: 0 }, uDay: { value: 1 }, uFogCol: { value: V3() }, uFogD: { value: .03 }, uUnder: { value: 0 },
+  uNight: { value: 0 }, uDay: { value: 1 }, uFogCol: { value: V3() }, uFogD: { value: .03 }, uUnder: { value: 0 }, uBloom: { value: .1 },
 };
 
 // ---- Waves: the same function in JS (for the swimmer) and GLSL (for the sea) ----
@@ -122,7 +140,7 @@ export function waveH(x, z, t) {
     + .12 * Math.sin(t * .55 + .8 * Math.sin(x * .03) + .6 * Math.sin(z * .041 + 1) - .7);
 }
 export const GLSL = /* glsl */`
-uniform float uTime,uNight,uDay,uFogD,uUnder; uniform sampler2D uHeight,uNoise;
+uniform float uTime,uNight,uDay,uFogD,uUnder,uBloom; uniform sampler2D uHeight,uNoise;
 uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol;
 vec2 hmap(vec2 p){ return texture2D(uHeight,p/${SIZE}.+.5).rg; }
 float wob(vec2 p){ return .8*sin(p.x*.03)+.6*sin(p.y*.041+1.); }
@@ -144,6 +162,10 @@ vec3 skyColor(vec3 d,float detail){
   vec3 c=mix(uHorizon,uZenith,pow(1.-exp(-y*3.4),.8));
   float sd=max(dot(d,uSun),0.);
   c+=uSunCol*(pow(sd,8.)*.10+pow(sd,90.)*.22)*uDay;
+  // A rainbow opposite a low sun, brighter the happier the island is
+  float rb=(dot(d,-uSun)-.725)/.042;
+  if(rb>0.&&rb<1.){ vec3 rc=clamp(vec3(1.4-abs(rb-.12)*4.2,1.25-abs(rb-.45)*3.6,1.3-abs(rb-.8)*3.8),0.,1.);
+    c+=rc*sin(rb*3.1416)*.34*uDay*smoothstep(.55,.25,uSun.y)*smoothstep(.2,.6,uBloom)*smoothstep(0.,.08,d.y); }
   if(d.y>.015){
     vec2 q=d.xz/(d.y+.12);
     vec2 w=vec2(uTime*.0012,uTime*.0007);
@@ -169,7 +191,7 @@ export function patch(mat, { vert = '', frag = '', normal = '', rough = '', key 
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nuniform float uTime; attribute float aSway; varying vec3 vW;`)
+      .replace('#include <common>', `#include <common>\nuniform float uTime,uBloom,uNight; attribute float aSway; varying vec3 vW;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           float ph=float(gl_InstanceID)*1.7; vec3 org=instanceMatrix[3].xyz;

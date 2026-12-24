@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { A0, U, V3, Mesher, patch, SWAY, scatter, smoothSphere, lumpy, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { hullMesh, spots } from './land.js';
+import { solid, movers } from './collide.js';
 
 const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
@@ -49,27 +50,31 @@ function corals(scene) {
   const an = place(46, 42, 95, [.8, 1.7], ['#ff9ec4', '#b8ffb0', '#e6c8ff', '#ffe0a0'], { top: -1.8 });
   spots.anemones = an.map((e) => V3(...e.p));
   const R = { far: 52, cell: 26 };
+  // Hard corals are solid; fans, anemones and seagrass are soft, so you brush through them
+  const hard = (list, up, w, h) => { for (const e of list) solid('e', { x: e.p[0], y: e.p[1] + up * e.s, z: e.p[2], a: w * e.s, b: h * e.s, c: w * e.s }); return list; };
   scene.add(
-    scatter(stag.build(), mat, place(420, 36, 135, [.8, 2.3], ['#ff8fa8', '#ffb36b', '#9f86ff', '#ffe08a', '#7fc4ff', '#ff7f6b']), R),
-    scatter(table.build(), mat, place(120, 45, 130, [.8, 2.2], ['#d99a6c', '#8fb58a', '#b98ad0', '#e0b070'], { top: -2.6 }), R),
-    scatter(brain, patch(lam(), { key: 'brain' }), place(150, 36, 135, [.3, 1.1], ['#d8b04a', '#8fbf5a', '#e08a5a', '#c78fb0', '#6fb59a']), R),
-    scatter(tubes.build(), mat, place(230, 45, 130, [.8, 1.8], hot), R),
+    scatter(stag.build(), mat, hard(place(420, 36, 135, [.8, 2.3], ['#ff8fa8', '#ffb36b', '#9f86ff', '#ffe08a', '#7fc4ff', '#ff7f6b']), .4, .6, .55), R),
+    scatter(table.build(), mat, hard(place(120, 45, 130, [.8, 2.2], ['#d99a6c', '#8fb58a', '#b98ad0', '#e0b070'], { top: -2.6 }), .5, 1, .2), R),
+    scatter(brain, patch(lam(), { key: 'brain' }), hard(place(150, 36, 135, [.3, 1.1], ['#d8b04a', '#8fbf5a', '#e08a5a', '#c78fb0', '#6fb59a']), 0, 1, .82), R),
+    scatter(tubes.build(), mat, hard(place(230, 45, 130, [.8, 1.8], hot), .45, .4, .65), R),
     scatter(fan.build(), soft, place(260, 45, 130, [.8, 1.9], ['#ff5fa0', '#b45fe0', '#ff8a4a', '#ffd24a'], { top: -2.6 }), R),
     scatter(anem.build(), soft, an, { ...R, cast: false }),
     scatter(sg.build(), soft, place(1100, 14, 60, [.6, 1.3], ['#ffffff', '#e0f0c0'], { top: -.9 }), { cast: false, far: 50 }),
-    scatter(lumpy(6, .45, 1.6, 4), mat2(), place(90, 50, 130, [.6, 2.4], ['#7d7480', '#8a7a78', '#6f7a78']), R));
+    scatter(lumpy(6, .45, 1.6, 4), mat2(), hard(place(90, 50, 130, [.6, 2.4], ['#7d7480', '#8a7a78', '#6f7a78']), 0, 1, 1), R));
 
   // Swim-through arch
   const [ax, az] = at(A0 - .3, 72), ag = new THREE.TorusGeometry(3.1, 1.05, 18, 40), P = ag.attributes.position;
   for (let i = 0; i < P.count; i++) { const v = V3().fromBufferAttribute(P, i), k = 1 + .1 * Math.sin(v.x * 2.3 + v.y * 1.7) + .08 * Math.sin(v.z * 4 + v.y * 3); P.setXYZ(i, v.x * k, v.y * k, v.z * (1 + .5 * Math.sin(v.x * 1.4))); }
   ag.computeVertexNormals(); const arch = new THREE.Mesh(ag, mat2('#8a7d80')); arch.position.set(ax, ground(ax, az) + .8, az); arch.rotation.y = .3; arch.castShadow = arch.receiveShadow = true; scene.add(arch); spots.arch = arch.position;
+  for (let i = 0; i < 22; i++) { const q = i / 22 * 6.2832, x = Math.cos(q) * 3.1, y = Math.sin(q) * 3.1, k = 1 + .1 * Math.sin(x * 2.3 + y * 1.7) + .08 * Math.sin(y * 3), w = V3(x * k, y * k, 0).applyEuler(arch.rotation).add(arch.position); solid('e', { x: w.x, y: w.y, z: w.z, a: 1.1, b: 1.1, c: 1.1 }); }
 
   // Wreck and chest
   const [wx, wz] = at(A0 + .42, 92), y = ground(wx, wz), hull = hullMesh('#5f5342', '#57604f', true); hull.scale.setScalar(2.6); hull.position.set(wx, y - .35, wz); hull.rotation.set(.35, .8, .12, 'YXZ'); hull.castShadow = hull.receiveShadow = true; scene.add(hull); spots.wreck = hull.position;
+  hull.updateMatrixWorld(); for (const p of hull.userData.planks) { const w = p.clone().applyMatrix4(hull.matrixWorld); solid('e', { x: w.x, y: w.y, z: w.z, a: .27, b: .27, c: .27 }); }
   const ch = new Mesher(), bx = new THREE.BoxGeometry(1, 1, 1); ch.add(bx, { pos: [0, .2, 0], scale: [.8, .4, .5], color: '#6b4a2e' }); for (const q of [-.3, 0, .3]) ch.add(bx, { pos: [q, .2, 0], scale: [.05, .43, .54], color: '#b08a3c' });
   ch.add(new THREE.CylinderGeometry(.25, .25, .8, 14, 1, false, 0, Math.PI), { pos: [0, .5, -.27], rot: [-.9, 0, 1.5708, 'XYZ'], color: '#7a5535' });
   for (let i = 0; i < 70; i++) ch.add(new THREE.CylinderGeometry(.035, .035, .01, 8), { pos: [rnd(-.33, .33), .4 + rnd(.07), rnd(-.18, .18)], rot: [rnd(-.8, .8), 0, rnd(-.8, .8)], color: '#ffcf4a' });
-  const cx = wx + 3.4, cz = wz - 2.6, chest = new THREE.Mesh(ch.build(), patch(lam({ side: THREE.DoubleSide }), { key: 'chest' })); chest.position.set(cx, ground(cx, cz) - .06, cz); chest.rotation.y = 2.6; chest.castShadow = true; scene.add(chest); spots.chest = chest.position;
+  const cx = wx + 3.4, cz = wz - 2.6, chest = new THREE.Mesh(ch.build(), patch(lam({ side: THREE.DoubleSide }), { key: 'chest' })); chest.position.set(cx, ground(cx, cz) - .06, cz); chest.rotation.y = 2.6; chest.castShadow = true; scene.add(chest); spots.chest = chest.position; solid('b', { x: cx, z: cz, hx: .42, hz: .28, y1: chest.position.y + .75, ry: 2.6 });
 }
 const mat2 = (c = '#fff') => patch(new THREE.MeshLambertMaterial({ color: c }), { key: 'reefrock', frag: `vec4 q1=texture2D(uNoise,vW.xz*.3+vW.y*.21),q2=texture2D(uNoise,vW.xy*.7); diffuseColor.rgb*=.55+q1.r*.9; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.17,.28),smoothstep(.45,.85,q2.g)*.55);` });
 
@@ -113,17 +118,19 @@ function fish(scene) {
   const M = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(), T = V3(), S = V3(), UP = V3(0, 1, 0);
   const set = (mesh, i, p, d, s) => { X.copy(d).normalize(); X.y *= .6; X.normalize(); Z.crossVectors(X, UP).normalize(); Y.crossVectors(Z, X); M.makeBasis(X, Y, Z).scale(S.setScalar(s)).setPosition(p); mesh.setMatrixAt(i, M); };
   return { groups, update(dt, t, pl) {
+    const fd = spots.feed; fd.t -= dt;
     for (const g of groups) {
       const { sp } = g; let i = 0; const far = shore(pl.x, pl.z) < -12; g.mesh.visible = !far; if (far) continue;
       for (const sc of g.schools) {
         const q = t * .055 + sc.p, tx = sc.hx + Math.sin(q * 1.3) * 11 + Math.sin(q * 2.9) * 4, tz = sc.hz + Math.cos(q) * 11, fl = ground(tx, tz);
         sc.c.set(tx, Math.min(-1.3, fl + (sp.ball ? 2.6 : 1.3) + Math.sin(q * 3) * .5), tz);
         const vis = Math.hypot(tx - pl.x, tz - pl.z) < 75, rot = sp.ball ? t * .32 : Math.sin(t * .1 + sc.p) * .8, cr = Math.cos(rot), sr = Math.sin(rot);
+        const eat = fd.t > 0 && sc.c.distanceTo(fd.p) < 30, shy = eat ? .8 : 2.6;
         for (const f of sc.f) {
           if (vis) {
-            T.set(f.o.x * cr - f.o.z * sr, f.o.y + Math.sin(t * .5 + f.w) * .25, f.o.x * sr + f.o.z * cr).add(sc.c).sub(f.p);
-            const dl = T.length(), sp0 = sp.sp * (.55 + Math.min(1.6, dl * .5)); T.multiplyScalar(sp0 / (dl + .2)); T.x += Math.sin(t * .9 + f.w * 3) * .22; T.z += Math.cos(t * .8 + f.w * 5) * .22;
-            S.copy(f.p).sub(pl); const d = S.length(); let rate = 1.7; if (d < 2.6 && d > .01) { T.addScaledVector(S.multiplyScalar(1 / d), (2.6 - d) * 2.1); rate = 4.5; }
+            T.set(f.o.x * cr - f.o.z * sr, f.o.y + Math.sin(t * .5 + f.w) * .25, f.o.x * sr + f.o.z * cr); if (eat) T.multiplyScalar(.5); T.add(eat ? fd.p : sc.c).sub(f.p);
+            const dl = T.length(), sp0 = sp.sp * (eat ? 1.9 : 1) * (.55 + Math.min(1.6, dl * .5)); T.multiplyScalar(sp0 / (dl + .2)); T.x += Math.sin(t * .9 + f.w * 3) * .22; T.z += Math.cos(t * .8 + f.w * 5) * .22;
+            S.copy(f.p).sub(pl); const d = S.length(); let rate = 1.7; if (d < shy && d > .01) { T.addScaledVector(S.multiplyScalar(1 / d), (shy - d) * 2.1); rate = 4.5; }
             const gy = ground(f.p.x, f.p.z) + .35 + f.s * .5; if (f.p.y < gy) T.y += (gy - f.p.y) * 3 + .3; if (f.p.y > -.7) T.y -= (f.p.y + .7) * 4 + .3;
             f.v.lerp(T, 1 - Math.exp(-dt * rate)); f.p.addScaledVector(f.v, dt);
           }
@@ -147,7 +154,7 @@ function bigOnes(scene) {
     for (const [x, z, l, w, q] of [[.34, .3, .62, .17, 1], [.34, -.3, .62, .17, -1], [-.42, .24, .28, .13, 1], [-.42, -.24, .28, .13, -1]]) { const m = new Mesher(); m.add(sph, { pos: [-l * .28, 0, q * l * .42], rot: [0, q * .6, 0], scale: [w * .8, .025, l * .55], color: (o) => Math.sin(o.x * 9) * Math.sin(o.z * 11) > .3 ? '#5d6b35' : '#a3a56c' }); const f = new THREE.Mesh(m.build(), mat); f.position.set(x, -.03, z); f.userData = { q, front: l > .5 }; g.add(f); fl.push(f); }
     g.scale.setScalar(1.15); scene.add(g); return { g, fl };
   };
-  const T = [{ ...mk(), a: A0 + .02, s: 52, r: 15, w: .05, p: 0 }, { ...mk(), a: A0 - .5, s: 74, r: 20, w: -.04, p: 2 }]; spots.turtles = T.map((t) => t.g.position);
+  const T = [{ ...mk(), a: A0 + .02, s: 52, r: 15, w: .05, p: 0 }, { ...mk(), a: A0 - .5, s: 74, r: 20, w: -.04, p: 2 }]; spots.turtles = T.map((t) => t.g.position); for (const p of spots.turtles) movers.push({ p, r: .62 });
   // Eagle ray
   const R = new Mesher(), n = 26, w = (z) => .75 * Math.pow(1 - Math.abs(z), .75) + .02, hh = (x, z) => .13 * Math.pow(Math.max(0, 1 - Math.abs(z) * 1.6), 1.4) * Math.sqrt(Math.max(0, 1 - x * x));
   const P = (i, j, q) => { const z = i / n * 2 - 1, x = j / 8 * 2 - 1; return V3(x * w(z) * .62 - Math.abs(z) * .28, hh(x, z) * q + .004 * q, z * 1.15); };
@@ -171,6 +178,7 @@ function bigOnes(scene) {
   } };
 }
 
+spots.feed = { p: V3(), t: 0 }; // crumbs in the water
 export function buildReef(scene) {
   corals(scene); const f = fish(scene), b = bigOnes(scene);
   return { groups: f.groups, update(dt, t, pl) { f.update(dt, t, pl); b.update(dt, t); } };

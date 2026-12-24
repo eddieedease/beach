@@ -23,21 +23,25 @@
   #journal ul { list-style: none; padding: 0; margin-top: .5rem; display: flex; flex-wrap: wrap; gap: .25rem 1.3rem; max-width: 60rem; } #journal li { opacity: .6; } #journal .got { opacity: 1; color: #ffdf9f; }
   #cap { position: fixed; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(90vw, 40rem); text-align: center; font-size: clamp(1.15rem, 2.4vw, 1.55rem); font-style: italic; text-shadow: 0 1px 3px rgba(0, 25, 40, .75), 0 0 22px rgba(0, 25, 40, .6); opacity: 0; transition: opacity .9s; pointer-events: none; }
   .playing #cap.on { opacity: 1; }
-  #pad { position: fixed; top: max(1rem, env(safe-area-inset-top)); right: 1rem; display: none; gap: .6rem; } .touch.playing #pad { display: flex; }
-  #pad button { min-height: 44px; padding: 0 1.1em; border-radius: 99px; border: 1px solid rgba(255, 250, 240, .6); background: rgba(6, 38, 52, .4); } #be { display: none; } .canlie #be { display: block; }
+  #pad { position: fixed; top: max(1rem, env(safe-area-inset-top)); right: 1rem; left: 1rem; display: none; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; } .touch.playing #pad { display: flex; }
+  #pad button { min-height: 44px; padding: 0 1.1em; border-radius: 99px; border: 1px solid rgba(255, 250, 240, .6); background: rgba(6, 38, 52, .4); } #be { display: none; } .canact #be { display: block; } #bf, #full { display: none; } .canfull #bf, .canfull #full { display: block; }
+  #hint { position: fixed; left: 50%; bottom: 6.5%; transform: translateX(-50%); padding: .45em 1.1em; border-radius: 99px; background: rgba(6, 38, 52, .5); font-size: 1.05rem; white-space: nowrap; opacity: 0; transition: opacity .35s; pointer-events: none; } #hint b { font-weight: 400; color: #ffdf9f; margin-right: .35em; }
+  .playing #hint.on { opacity: 1; } .touch #hint { display: none; }
+  #row { display: flex; flex-wrap: wrap; gap: .8rem; } #full { font-size: 1.2rem; padding: .8em 1.5em; border: 1px solid rgba(255, 250, 240, .6); border-radius: 99px; background: rgba(6, 38, 52, .35); } #full:hover { background: rgba(6, 38, 52, .65); }
 </style>
 </head>
 <body>
 <canvas></canvas>
 <p id="cap" role="status"></p>
-<div id="pad"><button id="be">Lie down</button><button id="bt">Change the light</button><button id="bp">Pause</button></div>
+<p id="hint"></p>
+<div id="pad"><button id="be">Lie down</button><button id="bq">Share something</button><button id="bt">Change the light</button><button id="bf">Full screen</button><button id="bp">Pause</button></div>
 <main id="menu">
   <h1 id="title">Somewhere warm</h1>
   <div id="journal"></div>
-  <button id="go" disabled>Raking the sand…</button>
+  <div id="row"><button id="go" disabled>Raking the sand…</button><button id="full">Full screen</button></div>
   <dl>
     <div><dt>Mouse</dt><dd>look</dd></div><div><dt>W A S D</dt><dd>walk and swim</dd></div><div><dt>Shift</dt><dd>faster</dd></div>
-    <div><dt>Space</dt><dd>jump, swim up</dd></div><div><dt>C</dt><dd>dive down</dd></div><div><dt>T</dt><dd>change the light</dd></div><div><dt>M</dt><dd>sound</dd></div><div><dt>Esc</dt><dd>pause</dd></div>
+    <div><dt>Space</dt><dd>jump, swim up</dd></div><div><dt>C</dt><dd>dive down</dd></div><div><dt>E</dt><dd>enjoy what is in front of you</dd></div><div><dt>Q</dt><dd>sow flowers, feed fish</dd></div><div><dt>F</dt><dd>full screen</dd></div><div><dt>T</dt><dd>change the light</dd></div><div><dt>M</dt><dd>sound</dd></div><div><dt>Esc</dt><dd>pause</dd></div>
   </dl>
 </main>
 <!--BUNDLE-->
