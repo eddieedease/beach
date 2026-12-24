@@ -183,11 +183,11 @@ export function buildLife(scene, save) {
     dump() { const f = (G) => G.list.map((e) => [+e.x.toFixed(2), +e.z.toFixed(2), e.kind, e.c]); return { land: f(land), sea: f(sea), babies }; },
     update(dt, t, p, pace, time, audio, say) {
       seeds = seeds.filter((s) => { if ((s[2] -= dt) > 0) return true; const e = land.add(s[0], s[1]); fx.sparkle(V3(e.x, e.y + .1, e.z), 3, .3); return false; });
-      const N = land.list.length, day = U.uNight.value < .5; // butterflies carry seeds; it settles once the meadow is lush
-      if ((sow -= dt) < 0) { sow = rnd(5, 9); const b = pick(bf.B.slice(0, Math.min(80, 12 + Math.floor(N * .3)))); if (day && N < 230 && b.on > .5 && b.f) { const x = b.f.x + rnd(-2.6, 2.6), z = b.f.z + rnd(-2.6, 2.6); if (okLand(x, z) && !(crowded(x, z) && shore(x, z) > -14)) { const e = land.add(x, z, b.f.kind, Math.random() < .75 ? b.f.c : undefined); fx.sparkle(V3(e.x, e.y + .2, e.z), 3, .3); } } }
+      const N = land.list.length, rain = U.uRain.value, day = U.uNight.value < .5; // butterflies carry seeds; it settles once the meadow is lush
+      if ((sow -= dt * (1 + rain * 5)) < 0) { sow = rnd(5, 9); const b = pick(bf.B.slice(0, Math.min(80, 12 + Math.floor(N * .3)))); const from = rain > .25 ? pick(land.list) : b.on > .5 ? b.f : null; if ((day || rain > .25) && N < 260 && from) { const x = from.x + rnd(-2.6, 2.6), z = from.z + rnd(-2.6, 2.6); if (okLand(x, z) && !(crowded(x, z) && shore(x, z) > -14)) { const e = land.add(x, z, from.kind, Math.random() < .75 ? from.c : undefined); fx.sparkle(V3(e.x, e.y + .2, e.z), 3, .3); } } }
       const to = clamp(.1 + clamp((N - 48) / 170) * .5 + clamp(sea.list.length / 45) * .28 + clamp(babies / 18) * .14); bloom = first ? to : lerp(bloom, to, 1 - Math.exp(-dt * .5)); U.uBloom.value = bloom;
       if (first) { stage = MILES.filter(([b]) => to >= b).length; first = false; } else if (MILES[stage] && bloom >= MILES[stage][0]) { say(MILES[stage++][1], 7); audio.chime(); fx.sparkle(p.clone().setY(p.y - .6), 26, 4); }
-      land.update(dt); sea.update(dt); const near = shore(p.x, p.z) > -16; bf.update(dt, t, Math.min(80, 12 + N * .3), day); if (near) sh.update(dt, t, Math.min(40, Math.ceil(sea.list.length * .5)), true);
+      land.update(dt); sea.update(dt); const near = shore(p.x, p.z) > -16; bf.update(dt, t, Math.min(80, 12 + N * .3), day && rain < .3); if (near) sh.update(dt, t, Math.min(40, Math.ceil(sea.list.length * .5)), true);
       bun.update(dt, t, p, Math.min(12, 4 + Math.floor(bloom * 9)), pace); par.update(dt, t, Math.min(9, 3 + Math.floor(bloom * 7))); babies += hat.update(dt, t, p, time); wh.update(dt, t, p, bloom, audio); fx.update(dt);
     } };
 }

@@ -2,13 +2,22 @@
 import * as THREE from 'three';
 import { U, GLSL, V3, lerp, clamp, ground, waveH } from './core.js';
 
-const TIMES = [
-  { name: 'Midday', zen: [.045, .17, .50], hor: [.36, .60, .82], sun: [.62, .72, .34], sc: [1, .93, .80], li: 3.3, hs: [.62, .82, 1], hg: [.78, .66, .46], hi: 1.5, cl: [1, 1, 1], night: 0, day: 1, ex: 1.12 },
-  { name: 'Golden hour', zen: [.11, .25, .52], hor: [1.0, .66, .36], sun: [.42, .24, .88], sc: [1, .62, .30], li: 3.4, hs: [.72, .72, .86], hg: [.85, .58, .36], hi: 1.15, cl: [1.1, .80, .62], night: 0, day: 1, ex: .95 },
-  { name: 'Sunset', zen: [.10, .10, .32], hor: [1.15, .40, .20], sun: [.12, .055, .99], sc: [1, .36, .14], li: 2.0, hs: [.66, .50, .74], hg: [.62, .36, .32], hi: 1.0, cl: [1.0, .42, .36], night: .12, day: .9, ex: 1.0 },
-  { name: 'Starlight', zen: [.004, .009, .032], hor: [.022, .05, .10], sun: [.05, -.35, .93], sc: [.42, .60, 1], li: .75, hs: [.16, .26, .5], hg: [.07, .09, .14], hi: .85, cl: [.035, .05, .085], night: 1, day: 0, ex: 1.25 },
+// The colours of the day, by the hour. Everything in between is blended.
+const NIGHT = { zen: [.004, .009, .032], hor: [.022, .05, .10], sc: [.42, .60, 1], li: .75, hs: [.16, .26, .5], hg: [.07, .09, .14], hi: .85, cl: [.035, .05, .085], night: 1, day: 0, ex: 1.25 };
+const NOON = { zen: [.045, .17, .50], hor: [.36, .60, .82], sc: [1, .93, .80], li: 3.3, hs: [.62, .82, 1], hg: [.78, .66, .46], hi: 1.5, cl: [1, 1, 1], night: 0, day: 1, ex: 1.12 };
+const HOURS = [
+  { h: 0, ...NIGHT }, { h: 4.7, ...NIGHT },
+  { h: 5.9, zen: [.05, .07, .20], hor: [.72, .36, .30], sc: [1, .45, .25], li: .35, hs: [.45, .45, .65], hg: [.30, .25, .28], hi: .9, cl: [.55, .32, .36], night: .15, day: .5, ex: 1.1 },
+  { h: 6.9, zen: [.10, .17, .42], hor: [1.0, .55, .36], sc: [1, .55, .28], li: 2.2, hs: [.68, .62, .76], hg: [.66, .46, .36], hi: 1, cl: [1.05, .66, .52], night: 0, day: .95, ex: 1 },
+  { h: 8.8, zen: [.06, .19, .52], hor: [.48, .63, .77], sc: [1, .86, .66], li: 3.1, hs: [.62, .78, .96], hg: [.78, .64, .44], hi: 1.35, cl: [1.02, .98, .94], night: 0, day: 1, ex: 1.08 },
+  { h: 11, ...NOON }, { h: 14.8, ...NOON },
+  { h: 17.4, zen: [.11, .25, .52], hor: [1.0, .66, .36], sc: [1, .62, .30], li: 3.4, hs: [.72, .72, .86], hg: [.85, .58, .36], hi: 1.15, cl: [1.1, .80, .62], night: 0, day: 1, ex: .95 },
+  { h: 18.95, zen: [.10, .10, .32], hor: [1.15, .40, .20], sc: [1, .36, .14], li: 2.0, hs: [.66, .50, .74], hg: [.62, .36, .32], hi: 1, cl: [1.0, .42, .36], night: .08, day: .92, ex: 1 },
+  { h: 20, zen: [.045, .05, .17], hor: [.46, .19, .23], sc: [.9, .4, .3], li: .3, hs: [.36, .32, .56], hg: [.25, .20, .26], hi: .9, cl: [.38, .20, .28], night: .45, day: .35, ex: 1.1 },
+  { h: 21.3, ...NIGHT }, { h: 24, ...NIGHT },
 ];
-const MOON = V3(-.35, .62, .7).normalize();
+const SLOTS = [['Sunrise', 6.9], ['Midday', 12], ['Golden hour', 17.4], ['Sunset', 18.9], ['Starlight', 22.5]], slotOf = (h) => (h < 4.8 ? 4 : h < 8.6 ? 0 : h < 16.2 ? 1 : h < 18.3 ? 2 : h < 20.1 ? 3 : 4);
+const RISE = 6.2, SET = 19.25, DAY = 480; // seconds for a whole day; nights go by a little faster
 
 export function buildSea(scene, renderer) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 32), new THREE.ShaderMaterial({
@@ -38,7 +47,7 @@ export function buildSea(scene, renderer) {
         vec2 g=vec2(waveH(p+vec2(e,0.),hmap(p+vec2(e,0.)).y)-H, waveH(p+vec2(0.,e),hmap(p+vec2(0.,e)).y)-H)/e;
         vec2 t1=texture2D(uNoise,p*.055+uTime*vec2(.011,.007)).ba-.5, t2=texture2D(uNoise,p.yx*.13-uTime*vec2(.013,.019)).ba-.5, t3=texture2D(uNoise,p*.37+uTime*vec2(-.03,.024)).ba-.5;
         float calm=smoothstep(-1.,14.,s);
-        g+=(t1*.36+t2*.32+t3*.22*exp(-dist*.02))*mix(.35,1.,calm)/(1.+dist*.0035);
+        g+=(t1*.36+t2*.32+t3*(.22+.45*uRain)*exp(-dist*.02))*mix(.35,1.,calm)/(1.+dist*.0035);
         vec3 N=normalize(vec3(-g.x,1.,-g.y));
         float depth=max(H-hm.x,0.); vec3 col; float a;
         if(cameraPosition.y>vP.y){
@@ -67,7 +76,7 @@ export function buildSea(scene, renderer) {
           vec3 bio=vec3(.02,.55,1.)*uNight*(foam*1.1+crest*.22)*(.35+f2*1.1);
           a=1.-T*(1.-F); col=body*(1.-T)*(1.-F)+sky*F+spec;
           col=mix(col,fc,foam)+bio; a=mix(a,1.,foam);
-          float haze=1.-exp(-pow(dist*.00065,2.)); vec3 hz=skyColor(normalize(vec3(-V.x,.004,-V.z)),0.);
+          float haze=1.-exp(-pow(dist*uHaze,2.)); vec3 hz=skyColor(normalize(vec3(-V.x,.004,-V.z)),0.);
           col=mix(col,hz*a,haze); 
           float soft=smoothstep(0.,.03,depth); col*=soft; a*=soft;
         } else {
@@ -124,21 +133,28 @@ export function buildSea(scene, renderer) {
   const hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(sun, sun.target, hemi);
   scene.fog = new THREE.FogExp2('#fff', .0006);
 
-  const flat = (t) => ({ ...t, sun: V3(...t.sun).normalize().toArray() });
-  const T = TIMES.map(flat), cur = structuredClone(T[0]); let target = 0;
+  const cur = structuredClone(NOON); let hour = 9.6, goal = null;
+  const mixGrey = (c, g, l) => { const y = (c[0] * .25 + c[1] * .55 + c[2] * .2) * l; return c.map((v) => lerp(v, lerp(y, v * l, .2), g)); };
   const L = V3();
   return {
-    water, dust, sun, names: TIMES.map((t) => t.name), get time() { return target; }, set time(i) { target = i % T.length; }, jump(i) { target = i; Object.assign(cur, structuredClone(T[i])); },
+    water, dust, sun, get hour() { return hour; }, set hour(h) { hour = h; goal = null; }, get time() { return slotOf(hour); },
+    next() { const i = (slotOf(goal === null ? hour : goal % 24) + 1) % 5; goal = SLOTS[i][1]; if (goal < hour) goal += 24; return SLOTS[i][0]; }, jump(i) { hour = SLOTS[i][1]; goal = null; },
     bubbles(p, n = 6, spread = .15) { for (let i = 0; i < n; i++) { const b = B[bi]; bi = (bi + 1) % nb; b.life = 1; b.s = .008 + Math.random() ** 2 * .035; b.p.set(p.x + (Math.random() - .5) * spread, p.y + (Math.random() - .5) * spread, p.z + (Math.random() - .5) * spread); b.v.set((Math.random() - .5) * .4, .7 + Math.random() * .6, (Math.random() - .5) * .4); } },
-    update(dt, t, cam, under) {
-      const k = 1 - Math.exp(-dt * .9), to = T[target];
-      for (const q in to) { if (Array.isArray(to[q])) cur[q] = cur[q].map((v, i) => lerp(v, to[q][i], k)); else if (typeof to[q] === 'number') cur[q] = lerp(cur[q], to[q], k); }
-      U.uTime.value = t; U.uSun.value.set(...cur.sun).normalize(); U.uSunCol.value.set(...cur.sc); U.uZenith.value.set(...cur.zen); U.uHorizon.value.set(...cur.hor); U.uCloud.value.set(...cur.cl);
+    update(dt, t, cam, under, run) {
+      // T sends the sun gliding to the next part of the day; otherwise time just passes
+      if (goal !== null) { hour += dt * clamp((goal - hour) * 1.4, .25, 3.4); if (hour >= goal - .02) goal = null; } else if (run) hour += dt * 24 / DAY * (hour > 21 || hour < 5 ? 1.5 : 1);
+      if (hour >= 24) { hour -= 24; if (goal !== null) goal -= 24; }
+      const n = HOURS.findIndex((o) => o.h > hour), A = HOURS[n - 1], Z = HOURS[n], f = (hour - A.h) / (Z.h - A.h); for (const q in A) cur[q] = Array.isArray(A[q]) ? A[q].map((v, i) => lerp(v, Z[q][i], f)) : lerp(A[q], Z[q], f);
+      const up = hour > RISE && hour < SET, H = up ? (hour - RISE) / (SET - RISE) * Math.PI : Math.PI + ((hour - SET + 24) % 24) / (24 - SET + RISE) * Math.PI; cur.sun = [.52 * Math.sin(H), .88 * Math.sin(H), -Math.cos(H)];
+      const m = clamp(((hour - 19.5 + 24) % 24) / 10.5); U.uMoon.value.set(lerp(-.9, .6, m), .24 + .5 * Math.sin(Math.PI * m), .75).normalize();
+      // Clouds soften and grey the light
+      const g = clamp((U.uCover.value - .55) / .37), mi = U.uMist.value; cur.hor = mixGrey(cur.hor, Math.max(g * .85, mi * .4), 1 - .22 * g); cur.zen = mixGrey(cur.zen, g * .75, 1 + .5 * g * cur.day); cur.cl = mixGrey(cur.cl, g * .6, 1 - .3 * g); cur.li *= 1 - .8 * g; cur.hi *= 1 + .12 * g; cur.hs = mixGrey(cur.hs, g * .7, 1);
+      U.uTime.value = t; U.uSun.value.set(...cur.sun).normalize(); U.uSunCol.value.set(...cur.sc).multiplyScalar(1 - .85 * g); U.uZenith.value.set(...cur.zen); U.uHorizon.value.set(...cur.hor); U.uCloud.value.set(...cur.cl);
       U.uNight.value = cur.night; U.uDay.value = cur.day; U.uLight.value.set(...cur.sc).multiplyScalar(cur.li); U.uUnder.value = under ? 1 : 0;
       // The lamp follows the sun, then hands over to the moon
-      L.copy(U.uSun.value).lerp(MOON, clamp(cur.night * 1.3 - .2)); L.y = Math.max(L.y, .09); L.normalize();
+      const sy = U.uSun.value.y, moon = cur.night > .5; L.copy(moon ? U.uMoon.value : U.uSun.value); L.y = Math.max(L.y, .09); L.normalize();
       const depth = Math.max(0, -cam.y), dim = under ? Math.exp(-depth * .035) : 1;
-      sun.color.setRGB(...cur.sc); sun.intensity = cur.li * dim * (1 - .75 * Math.sin(Math.PI * clamp(cur.night)) * (cur.night > .15 ? 1 : 0));
+      sun.color.setRGB(...cur.sc); sun.intensity = cur.li * dim * (moon ? clamp((cur.night - .55) / .4) : clamp((sy + .03) / .09));
       const snap = 96 / 2048 * 8, sx = Math.round(cam.x / snap) * snap, sz = Math.round(cam.z / snap) * snap;
       sun.target.position.set(sx, under ? -4 : 2, sz); sun.position.copy(sun.target.position).addScaledVector(L, 120);
       hemi.color.setRGB(...cur.hs); hemi.groundColor.setRGB(...cur.hg); hemi.intensity = cur.hi * dim * (under ? .95 : 1);
@@ -147,7 +163,7 @@ export function buildSea(scene, renderer) {
         const q = clamp(depth / 14), br = lerp(.10, 1, cur.day) * lerp(1, .8, clamp((cur.sc[2] < .5 ? 1 : 0)));
         U.uFogCol.value.set(lerp(.035, .006, q), lerp(.40, .14, q), lerp(.50, .28, q)).multiplyScalar(br); U.uFogD.value = .030 + .006 * (1 - cur.day);
         scene.fog.color.setRGB(...U.uFogCol.value.toArray()); scene.fog.density = U.uFogD.value;
-      } else { scene.fog.color.setRGB(...cur.hor); scene.fog.density = .00065; }
+      } else { scene.fog.color.setRGB(...cur.hor).multiplyScalar(1 - .22 * U.uRain.value); scene.fog.density = .00065 + mi * .0085 + U.uRain.value * .0022; } U.uHaze.value = .00065 + mi * .0085 + U.uRain.value * .0022;
       water.material.uniforms.uCam.value.set(Math.round(cam.x * 2) / 2, 0, Math.round(cam.z * 2) / 2);
       shaft.visible = under && cur.day > .05; dust.visible = under;
       B.forEach((b, i) => { if (b.life > 0) { b.life -= dt * .11; b.p.addScaledVector(b.v, dt); b.p.x += Math.sin(t * 6 + i) * dt * .12; b.v.x *= 1 - dt * 2; b.v.z *= 1 - dt * 2; if (b.p.y > waveH(b.p.x, b.p.z, t) - .02) b.life = 0; } o.position.copy(b.p); o.scale.setScalar(b.life > 0 ? b.s : 0); o.updateMatrix(); bub.setMatrixAt(i, o.matrix); });

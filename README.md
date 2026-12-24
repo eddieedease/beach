@@ -22,11 +22,12 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | E | Enjoy what is in front of you: lie down, soak, swing, pet the cat, build, play music |
 | Q | Share something: sow flowers on land, feed the fish in the sea |
 | F | Full screen |
-| T | Change the light: midday, golden hour, sunset, starlight |
+| T | Skip ahead in the day: sunrise, midday, golden hour, sunset, starlight |
+| R | Change the weather |
 | M | Sound on or off |
 | Esc | Pause, and see what you have found |
 
-Just walk into the sea to start swimming, then look down and swim forward to dive. There are 33 small things to discover. Starlight at the waterline is worth a visit.
+Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. There are 36 small things to discover. Starlight at the waterline is worth a visit.
 
 ## A happy ecosystem
 
@@ -34,6 +35,7 @@ The island responds to kindness, at its own pace:
 
 - Flowers bring butterflies, and butterflies sow new flowers.
 - A fuller meadow brings more bunnies, parrots and fireflies.
+- Warm rain makes the meadow grow faster, and leaves a rainbow when the sun is low.
 - Crumbs in the sea grow sea blooms, and sea blooms bring seahorses.
 - Visit the nest near the beach and the baby turtles set off for the sea.
 
@@ -60,6 +62,9 @@ This bundles `src/` and three.js into `index.html`.
 | `src/reef.js` | Coral, fish, turtles, ray and dolphins |
 | `src/cozy.js` | Lounge hut, hot spring, blossom tree, swing and things to do |
 | `src/life.js` | The ecosystem: flowers, butterflies, bunnies, whale and friends |
+| `src/grass.js` | The meadow |
+| `src/weather.js` | Clouds, rain, wind and mist |
+| `src/ao.js` | Contact shadows |
 | `src/collide.js` | Solid objects, on land and under water |
 | `src/audio.js` | Surf, gulls and crickets, music and whale song, all synthesised |
 | `src/main.js` | Movement, discoveries and the main loop |

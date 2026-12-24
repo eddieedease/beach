@@ -98,7 +98,7 @@ const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 
 export const crowded = (x, z, pad = 0) => CLEAR.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + pad);
 function plants(scene) {
   const leafMat = patch(std({ side: THREE.DoubleSide }), { vert: SWAY, key: 'leaf', frag: `float leaf=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r); vec4 lk=texture2D(uNoise,vec2(vL.x+vL.z,vL.y*2.4)*1.3);
-    diffuseColor.rgb*=mix(vec3(.60,.56,.56)*(.45+.6*lk.r+.5*lk.g),vec3(.74,.74,.58)*(.75+.5*texture2D(uNoise,vL.xz*.8+vW.xz*.05).r),leaf); totalEmissiveRadiance+=leaf*through(diffuseColor.rgb*vec3(1.1,1.15,.6),vW); { vec3 v=normalize(cameraPosition-vW), h=normalize(v+uSun); totalEmissiveRadiance+=leaf*uLight*uDay*.045*pow(max(h.y,0.),18.); }` });
+    diffuseColor.rgb*=mix(vec3(.66,.67,.70)*(.50+.6*lk.r+.5*lk.g),vec3(.74,.74,.58)*(.75+.5*texture2D(uNoise,vL.xz*.8+vW.xz*.05).r),leaf); totalEmissiveRadiance+=leaf*through(diffuseColor.rgb*vec3(1.1,1.15,.6),vW); { vec3 v=normalize(cameraPosition-vW), h=normalize(v+uSun); totalEmissiveRadiance+=leaf*uLight*uDay*.045*pow(max(h.y,0.),18.); }` });
   const V = [0, 1, 2].map((k) => palmVariant(k)), lists = [[], [], []], taken = [];
   const put = (x, z, k, ry, s) => {
     lists[k].push({ p: [x, ground(x, z), z], ry, s, rx: rnd(-.05, .05) }); taken.push([x, z]);

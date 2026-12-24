@@ -126,7 +126,7 @@ export const U = {
   uSun: { value: V3(0, 1, 0) }, uSunCol: { value: V3(1, 1, 1) }, uLight: { value: V3(0, 1, 0) },
   uZenith: { value: V3() }, uHorizon: { value: V3() }, uCloud: { value: V3() },
   uNight: { value: 0 }, uDay: { value: 1 }, uFogCol: { value: V3() }, uFogD: { value: .03 }, uUnder: { value: 0 }, uBloom: { value: .1 },
-  uCover: { value: .36 }, uRain: { value: 0 }, uWet: { value: 0 }, uWind: { value: .3 }, uMoon: { value: V3(-.35, .62, .7).normalize() },
+  uCover: { value: .36 }, uRain: { value: 0 }, uWet: { value: 0 }, uWind: { value: .3 }, uMist: { value: 0 }, uHaze: { value: .00065 }, uMoon: { value: V3(-.35, .62, .7).normalize() },
 };
 
 // ---- Waves: the same function in JS (for the swimmer) and GLSL (for the sea) ----
@@ -141,7 +141,7 @@ export function waveH(x, z, t) {
     + .12 * Math.sin(t * .55 + .8 * Math.sin(x * .03) + .6 * Math.sin(z * .041 + 1) - .7);
 }
 export const GLSL = /* glsl */`
-uniform float uTime,uNight,uDay,uFogD,uUnder,uBloom,uCover,uRain,uWet,uWind; uniform sampler2D uHeight,uNoise;
+uniform float uTime,uNight,uDay,uFogD,uUnder,uBloom,uCover,uRain,uWet,uWind,uHaze; uniform sampler2D uHeight,uNoise;
 uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol,uMoon;
 vec2 hmap(vec2 p){ return texture2D(uHeight,p/${SIZE}.+.5).rg; }
 float wob(vec2 p){ return .8*sin(p.x*.03)+.6*sin(p.y*.041+1.); }
@@ -171,7 +171,7 @@ vec3 through(vec3 c,vec3 p){ vec3 v=normalize(p-cameraPosition); return c*uLight
 float cloudN(vec2 q,float hi){ vec2 w=uTime*vec2(.0021,.0012)*(.6+uWind);
   float n=texture2D(uNoise,q*.034+w).r*.58+texture2D(uNoise,q*.091+w*1.7+.3).g*.27;
   return n+(hi>.5?texture2D(uNoise,q*.27+w*2.6).r*.11+texture2D(uNoise,q*.83+w*4.).g*.05:.08); }
-float cloudT(){ return mix(.64,.26,uCover); }
+float cloudT(){ return mix(.64,.30,uCover)-.24*smoothstep(.7,.95,uCover); }
 float cloudShade(vec2 p){ float t=cloudT(); return 1.-.42*smoothstep(t,t+.2,cloudN(p*.012+uSun.xz*2.,0.))*uDay; }
 vec3 skyColor(vec3 d,float detail){
   float y=max(d.y,0.);
@@ -181,7 +181,7 @@ vec3 skyColor(vec3 d,float detail){
   // A rainbow opposite a low sun, brighter the happier the island is
   float rb=(dot(d,-uSun)-.725)/.042;
   if(rb>0.&&rb<1.){ vec3 rc=clamp(vec3(1.4-abs(rb-.12)*4.2,1.25-abs(rb-.45)*3.6,1.3-abs(rb-.8)*3.8),0.,1.);
-    c+=rc*sin(rb*3.1416)*.34*uDay*smoothstep(.55,.25,uSun.y)*smoothstep(.2,.6,uBloom)*smoothstep(0.,.08,d.y); }
+    c+=rc*sin(rb*3.1416)*.34*uDay*max(smoothstep(.55,.25,uSun.y)*smoothstep(.2,.6,uBloom)*.7,smoothstep(.74,.5,uSun.y)*smoothstep(.15,.5,uWet)*1.1)*smoothstep(.8,.6,uCover)*smoothstep(-.02,.05,uSun.y)*smoothstep(0.,.08,d.y); }
   if(d.y>.015){
     vec2 q=d.xz/(d.y+.12);
     float th=cloudT(), n=cloudN(q,detail), cl=smoothstep(th,th+.17,n)*smoothstep(.015,.16,d.y);

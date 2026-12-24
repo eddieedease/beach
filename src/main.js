@@ -10,6 +10,7 @@ import { A0, ISLE, U, V3, clamp, lerp, ground, shore, at, waveH, cullCells } fro
 import { buildLand, spots, jetty } from './land.js';
 import { floorAt as standAt, resolve } from './collide.js';
 import { buildCozy } from './cozy.js';
+import { buildWeather } from './weather.js';
 import { buildLife } from './life.js';
 import { buildSea } from './sea.js';
 import { buildReef } from './reef.js';
@@ -25,7 +26,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef(scene), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), audio = makeAudio();
+const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef(scene), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio();
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
@@ -107,7 +108,10 @@ const FINDS = [
   ['Jellyfish', () => isU() && spots.jellies.some((j) => near(j, 5)), 'Jellyfish, drifting like slow lanterns. These ones do not sting.'],
   ['The whale', () => near(spots.whale, isU() ? 24 : 60) && seen(spots.whale, .8), 'A whale. An entire whale.'],
   ['The whale of stars', () => spots.skyWhale && !isU() && seen(spots.skyWhale, .8), 'A whale, made of stars. It only comes when the island is happy.'],
-  ['A rainbow', () => !isU() && U.uBloom.value > .4 && U.uDay.value > .5 && U.uSun.value.y < .3 && fwd.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(want.copy(U.uSun.value).negate()) > .5, 'A rainbow, without any rain at all.'],
+  ['A rainbow', () => !isU() && (U.uBloom.value > .45 && U.uSun.value.y < .3 || U.uWet.value > .35 && U.uSun.value.y < .6) && U.uDay.value > .5 && U.uCover.value < .65 && fwd.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(want.copy(U.uSun.value).negate()) > .5, 'A rainbow, right over the island.'],
+  ['Warm rain', () => U.uRain.value > .5 && !isU() && !sky.sheltered(P.pos), 'Warm rain. The flowers have been hoping for this.'],
+  ['Rain on the thatch', () => U.uRain.value > .4 && !!P.seat && sky.sheltered(P.pos), 'Rain on the thatch, and nowhere you need to be.'],
+  ['Morning mist', () => U.uMist.value > .6 && !isU() && U.uSun.value.y < .45, 'Mist, lying on the water like a blanket.'],
   ['A message in a bottle', () => near(spots.bottle, 2.6), '“Nothing to do today. Again tomorrow, hopefully.”'],
   ['The lookout', () => Math.hypot(P.pos.x, P.pos.z - 3) < 4, 'The top of the island. Sit a while.'],
   ['Clownfish at home', () => isU() && spots.anemones.slice(0, 22).some((a) => near(a, 2.6)), 'Clownfish, tucked into their anemone.'],
@@ -155,7 +159,7 @@ $('#go').textContent = 'Step onto the sand'; $('#go').disabled = false; $('#go')
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.pause(); store(); } });
 const look = (dx, dy, s = .0021) => { s *= cam.fov / baseFov; P.yaw -= dx * s; P.pitch = clamp(P.pitch - dy * s, -1.5, 1.5); };
-const nextTime = () => { sea.time = sea.time + 1; say(sea.names[sea.time], 3); };
+const nextTime = () => say(sea.next(), 3), nextSky = () => say(sky.next(), 3);
 const act = () => {
   findOffer(); const o = offer; if (!o) return;
   if (!o.seat) o.act({ audio, life, say, find }); else { P.seat = { ...o.seat, name: o.pos === spots.swing ? 'swing' : '', key: o.pos }; P.sit = 0; P.from.copy(P.pos); P.vel.set(0, 0, 0); P.yaw = P.yaw + Math.atan2(Math.sin(o.seat.yaw - P.yaw), Math.cos(o.seat.yaw - P.yaw)); P.pitch = o.seat.pitch; say(o.say, 5); }
@@ -172,20 +176,20 @@ addEventListener('mousemove', (e) => { if (playing && document.pointerLockElemen
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) fullscreen();
   if (!playing || e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); K[e.code] = true; if (e.repeat) return;
-  if (e.code === 'KeyT') nextTime(); if (e.code === 'KeyM') say(audio.toggle() ? 'Sound off' : 'Sound on', 2); if (e.code === 'KeyE') act(); if (e.code === 'KeyQ') gift(); if (e.code === 'Escape') pause();
+  if (e.code === 'KeyT') nextTime(); if (e.code === 'KeyR') nextSky(); if (e.code === 'KeyM') say(audio.toggle() ? 'Sound off' : 'Sound on', 2); if (e.code === 'KeyE') act(); if (e.code === 'KeyQ') gift(); if (e.code === 'Escape') pause();
 });
 addEventListener('keyup', (e) => { K[e.code] = false; }); addEventListener('blur', () => { for (const k in K) K[k] = false; });
 const ptr = new Map();
 canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (e.pointerType === 'mouse' && !document.pointerLockElement) lock(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, move: e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 }); });
 addEventListener('pointermove', (e) => { const q = ptr.get(e.pointerId); if (!q || !playing || document.pointerLockElement) return; if (q.move) { joy.x = clamp((e.clientX - q.ox) / 55, -1, 1); joy.y = clamp((q.oy - e.clientY) / 55, -1, 1); } else look(e.clientX - q.x, e.clientY - q.y, .0045); q.x = e.clientX; q.y = e.clientY; });
 const up = (e) => { if (ptr.get(e.pointerId)?.move) joy.x = joy.y = 0; ptr.delete(e.pointerId); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-$('#bt').onclick = nextTime; $('#bp').onclick = pause; $('#be').onclick = act; $('#bq').onclick = gift;
+$('#bt').onclick = nextTime; $('#br').onclick = nextSky; $('#bp').onclick = pause; $('#be').onclick = act; $('#bq').onclick = gift;
 
 // ---- Loop ---------------------------------------------------------------------
 const shadows = true; let tick = 0;
 let last = performance.now(), slow = 0, fastT = 0, avg = 16;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = now - last; last = now; const dt = Math.min(raw / 1000, .05); t += dt; step(dt);
+  requestAnimationFrame(frame); const raw = Math.max(0, now - last); last = now; const dt = Math.min(raw / 1000, .05); t += dt; step(dt);
   composer.render();
   // Keep it smooth on modest laptops: trade sharpness, then glow, for frame rate
   if (raw < 250 && !document.hidden) { avg = lerp(avg, raw, .04); if (avg > 24) slow += raw; else slow = 0; if (slow > 1800) { slow = 0; avg = 17; if (grass.mesh.geometry.instanceCount > 12000) grass.thin(); else if (quality > .85) { quality *= .82; resize(); } else if (ao.enabled) ao.enabled = false; else if (bloom.enabled) bloom.enabled = false;  } }
@@ -198,8 +202,8 @@ function step(dt) {
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
-  sea.update(dt, t, cam.position, under); land.update(dt, t, p); reef.update(dt, t, p); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
-  life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music);
+  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
+  life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music, U.uRain.value, sky.sheltered(p), U.uWind.value);
   grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
   if (playing && (checkT -= dt) < 0) { checkT = .2; findOffer(); if ((saveT -= .2) < 0) { saveT = 20; store(); } if (capT <= 0) for (const [n, f, s] of FINDS) if (!found.has(n) && f()) { found.add(n); say(s); audio.chime(); break; } }
@@ -211,4 +215,4 @@ function step(dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
