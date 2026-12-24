@@ -1,7 +1,7 @@
 // Terrain, palms, plants, rocks, jetty, camp and the small things to find on land.
 import * as THREE from 'three';
 import { solid } from './collide.js';
-import { N, texel, ISLE, SPRING, HUT, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
+import { tube, wing, N, texel, ISLE, SPRING, HUT, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
 
 export const spots = {};
 const std = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -125,10 +125,13 @@ function plants(scene) {
       const az = i * 2.4, el = lerp(1.25, .25, i / n), l = L * rnd(.8, 1.2), d = V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), s = V3(-Math.sin(az), 0, Math.cos(az));
       const P = (u, w) => d.clone().multiplyScalar(l * u).addScaledVector(s, w).add(V3(0, -.55 * l * u * u, 0)), nn = V3(d.x * .4, 1, d.z * .4).normalize(), c = pick(cols);
       const w = [.02, .13 * L, .1 * L, 0];
-      for (let j = 0; j < 3; j++) { const u = j / 3, v = (j + 1) / 3; M.quad(P(u, -w[j]), P(v, -w[j + 1]), P(v, w[j + 1]), P(u, w[j]), [c, c, c, c], [u * .06, v * .06, v * .06, u * .06], nn); }
-      if (flower && i % 4 === 0) for (let q = 0; q < 5; q++) {
-        const o = P(.85, 0).add(V3(0, .08, 0)), a = q * 1.257, b = a + 1.1;
-        M.tri(o, o.clone().add(V3(Math.cos(a) * .13, .05, Math.sin(a) * .13)), o.clone().add(V3(Math.cos(b) * .13, .05, Math.sin(b) * .13)), ['#ffd76a', flower, flower], [.05, .05, .05], V3(0, 1, 0));
+      for (let j = 0; j < 3; j++) { const u = j / 3, v = (j + 1) / 3; const lift = (p, k) => p.add(V3(0, k * .42, 0)), rib = '#7fa653', side = (q) => nn.clone().addScaledVector(s, -q * .55).normalize(); for (const q of [-1, 1]) M.quad(P(u, 0), P(v, 0), lift(P(v, q * w[j + 1]), w[j + 1]), lift(P(u, q * w[j]), w[j]), [rib, rib, c, c], [u * .06, v * .06, v * .06, u * .06], side(q)); } // two halves, folded along the rib
+      if (flower && i % 4 === 0) { // cupped blossoms on a short stalk, each leaning its own way
+        const base = P(.62, 0), up = V3(d.x * .55 + rnd(-.2, .2), 1, d.z * .55 + rnd(-.2, .2)).normalize(), e = V3(1, 0, 0).cross(up).normalize(), f = up.clone().cross(e), o = base.clone().addScaledVector(up, .17);
+        const at3 = (a, r, h) => o.clone().addScaledVector(e, Math.cos(a) * r).addScaledVector(f, Math.sin(a) * r).addScaledVector(up, h);
+        tube(M, [base, o], [.009, .007], ['#4f7f3a', '#5f8f45'], [.03, .05], 4); tube(M, [o, at3(0, 0, .075)], [.012, .005], ['#ffc94a', '#ffe79a'], [.05, .05], 5);
+        for (let q = 0; q < 5; q++) { const a = q * 1.2566, n = (k) => up.clone().multiplyScalar(.9).addScaledVector(e, Math.cos(a + k) * -.45).addScaledVector(f, Math.sin(a + k) * -.45).normalize(), m = at3(a, .062, .030), t = at3(a, .118, .034), l = at3(a - .56, .085, .052), r = at3(a + .56, .085, .052), w = [.05, .05, .05];
+          M.tri(o, m, l, ['#ffcf6a', flower, flower], w, n(-.5)); M.tri(o, r, m, ['#ffcf6a', flower, flower], w, n(.5)); M.tri(l, m, t, flower, w, n(-.3)); M.tri(m, r, t, flower, w, n(.3)); }
       }
     }
     return M.build();
@@ -265,7 +268,7 @@ function treasuresOnSand(scene) {
   const spiral = new Mesher();
   for (let i = 0; i < 15; i++) { const t = i / 15; spiral.add(new THREE.SphereGeometry(1, 9, 7), { pos: [t * 1.5 + Math.cos(i * 1.1) * .25 * (1 - t), .3 + Math.sin(i * 1.1) * .22 * (1 - t), Math.sin(i * 1.5) * .1], scale: .52 * (1 - t) + .06, color: i % 2 ? '#fff0df' : '#f0b89a' }); }
   const fan = new Mesher();
-  for (let i = 0; i < 11; i++) { const a = (i / 10 - .5) * 2.1, b = ((i + 1) / 10 - .5) * 2.1, h = i % 2 ? .12 : .2, k = (i + 1) % 2 ? .2 : .12; fan.tri(V3(0, .06, 0), V3(Math.sin(b), k, Math.cos(b)), V3(Math.sin(a), h, Math.cos(a)), ['#fff3ea', '#f4a08a', '#f7c4b0']); }
+  for (let i = 0; i < 11; i++) { const a = (i / 10 - .5) * 2.1, b = ((i + 1) / 10 - .5) * 2.1, h = i % 2 ? .12 : .2, k = (i + 1) % 2 ? .2 : .12; const R = (t, r, y) => V3(Math.sin(t) * r, y, Math.cos(t) * r), ya = h + .26, yb = k + .26; fan.tri(V3(0, .1, 0), R(b, .55, yb), R(a, .55, ya), ['#fff3ea', '#f6b8a4', '#f9d3c4']); fan.quad(R(a, .55, ya), R(b, .55, yb), R(b, 1, k - .1), R(a, 1, h - .1), ['#f9d3c4', '#f6b8a4', '#f4a08a', '#f7c4b0']); }
   const star = new Mesher();
   for (let i = 0; i < 5; i++) { const a = i * 1.2566, b = a + .628, c = a - .628, T = V3(Math.cos(a), .04, Math.sin(a)), O = V3(0, .26, 0), B = V3(Math.cos(b) * .36, .05, Math.sin(b) * .36), C = V3(Math.cos(c) * .36, .05, Math.sin(c) * .36); star.tri(O, B, T, ['#ffb070', '#e8703a', '#ee7d42']); star.tri(O, T, C, ['#ffb070', '#ee7d42', '#e8703a']); }
   const mat = patch(std({ side: THREE.DoubleSide }), { key: 'shell' });
@@ -310,7 +313,7 @@ function gulls(scene) {
   const M = new Mesher(), W = '#fbfbf8', G = '#aab4bd', K = '#33373b';
   M.add(new THREE.SphereGeometry(1, 10, 8), { scale: [.3, .085, .085], color: W }); M.add(new THREE.ConeGeometry(.025, .1, 6), { pos: [.34, 0, 0], rot: [0, 0, -1.57], color: '#f0a63a' });
   M.tri(V3(-.22, .02, 0), V3(-.45, .02, -.1), V3(-.45, .02, .1), W, [0, 0, 0], V3(0, 1, 0));
-  for (const q of [-1, 1]) { M.quad(V3(.13, .04, 0), V3(-.1, .04, 0), V3(-.08, .04, q * .45), V3(.16, .04, q * .4), G, [0, 0, .2, .18], V3(0, 1, 0)); M.quad(V3(.16, .04, q * .4), V3(-.08, .04, q * .45), V3(-.2, .04, q * .98), V3(-.12, .04, q * .98), [G, G, K, K], [.18, .2, 1, 1], V3(0, 1, 0)); }
+  for (const q of [-1, 1]) wing(M, [{ z: 0, f: .13, b: -.12, y: .03, h: .035, s: 0, c: G }, { z: .2, f: .17, b: -.10, y: .045, h: .03, s: .07, c: G }, { z: .42, f: .17, b: -.08, y: .05, h: .022, s: .2, c: G }, { z: .7, f: .06, b: -.13, y: .045, h: .014, s: .52, c: G }, { z: .88, f: -.05, b: -.18, y: .04, h: .008, s: .8, c: K }, { z: 1.0, f: -.16, b: -.21, y: .04, h: .003, s: 1, c: K }], q);
   const n = 11, mesh = new THREE.InstancedMesh(M.build(), patch(std({ side: THREE.DoubleSide }), { key: 'gull', vert: `float fl=sin(uTime*5.+ph*3.)*(.35+.65*smoothstep(-.1,.7,sin(uTime*.35+ph))); transformed.y+=aSway*fl*.34;` }), n); mesh.frustumCulled = false; scene.add(mesh);
   const B = Array.from({ length: n }, () => ({ r: rnd(18, 55), h: rnd(9, 22), w: rnd(.07, .16) * pick([-1, 1]), p: rnd(6.28), a: A0 + rnd(-.8, .8), s: rnd(-5, 60) })), o = new THREE.Object3D(); o.rotation.order = 'YZX';
   return { update(t) { B.forEach((b, i) => { const [cx, cz] = at(b.a, b.s), a = b.p + t * b.w, sg = Math.sign(b.w); o.position.set(cx + Math.cos(a) * b.r, b.h + Math.sin(t * .4 + i) * 1.4, cz + Math.sin(a) * b.r); o.rotation.set(-sg * .32, -a - sg * Math.PI / 2, 0); o.scale.setScalar(1.25); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; mesh.visible = U.uUnder.value < .5; } };

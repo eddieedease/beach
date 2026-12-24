@@ -1,6 +1,6 @@
 // Corals, seagrass, a little wreck, and everything that swims.
 import * as THREE from 'three';
-import { A0, U, V3, Mesher, patch, SWAY, scatter, smoothSphere, lumpy, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
+import { tube, A0, U, V3, Mesher, patch, SWAY, scatter, smoothSphere, lumpy, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { hullMesh, spots } from './land.js';
 import { solid, movers } from './collide.js';
 
@@ -29,14 +29,14 @@ function corals(scene) {
   const tubes = new Mesher(), tb = new THREE.LatheGeometry([[.09, 0], [.13, .5], [.16, 1], [.12, 1.02], [.09, .6]].map((p) => new THREE.Vector2(...p)), 10);
   for (let i = 0; i < 8; i++) tubes.add(tb, { pos: [rnd(-.25, .25), -.05, rnd(-.25, .25)], rot: [rnd(-.35, .35), 0, rnd(-.35, .35)], scale: [1, rnd(.5, 1.3), 1], color: (o) => o.y > .95 ? '#ffffff' : o.y < .7 && Math.hypot(o.x, o.z) < .1 ? '#554a55' : '#d5cbd2' });
   // Sea fan
-  const fan = new Mesher(), grow = (p, a, l, n) => { const e = p.clone().add(V3(Math.cos(a) * l, Math.sin(a) * l, 0)), w = .004 + n * .0032, s = V3(-Math.sin(a) * w, Math.cos(a) * w, 0); fan.quad(p.clone().sub(s), e.clone().sub(s), e.clone().add(s), p.clone().add(s), n > 2 ? '#c9b9c4' : '#ffffff', [p.y * .16, e.y * .16, e.y * .16, p.y * .16], V3(0, .5, .86)); if (n) for (const q of n > 1 ? [-1, 0, 1] : [-1, 1]) grow(e, a + q * rnd(.3, .5) + rnd(-.1, .1), l * rnd(.74, .92), n - 1); };
+  const fan = new Mesher(), grow = (p, a, l, n) => { const e = p.clone().add(V3(Math.cos(a) * l, Math.sin(a) * l, 0)), w = .004 + n * .0032, cup = (o) => V3(o.x, o.y, .34 * o.x * o.x + .09 * Math.sin(o.x * 4 + o.y * 3) + .05 * Math.sin(o.y * 7 - o.x * 5)), c = n > 2 ? '#c9b9c4' : '#ffffff'; tube(fan, [cup(p), cup(e)], [w * 1.5 + .002, w * 1.25], [c, c], [p.y * .16, e.y * .16], n > 2 ? 6 : 4); if (n) for (const q of n > 1 ? [-1, 0, 1] : [-1, 1]) grow(e, a + q * rnd(.3, .5) + rnd(-.1, .1), l * rnd(.74, .92), n - 1); };
   grow(V3(0, -.05, 0), 1.57, .34, 5);
   // Anemone
   const anem = new Mesher().add(ball, { scale: [.3, .12, .3], color: '#8d6f8f' });
-  for (let i = 0; i < 90; i++) { const a = i * 2.4, r = .03 * Math.sqrt(i), o = V3(Math.cos(a) * r, .08, Math.sin(a) * r), t = o.clone().add(V3(Math.cos(a) * r * .9, rnd(.22, .34), Math.sin(a) * r * .9)), s = V3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(.018); anem.quad(o.clone().sub(s), o.clone().add(s), t.clone().add(s), t.clone().sub(s), ['#b9a0bd', '#b9a0bd', '#ffffff', '#ffffff'], [0, 0, .12, .12], V3(Math.cos(a) * .4, .9, Math.sin(a) * .4)); }
+  for (let i = 0; i < 90; i++) { const a = i * 2.4, r = .03 * Math.sqrt(i), o = V3(Math.cos(a) * r, .08, Math.sin(a) * r), t = o.clone().add(V3(Math.cos(a) * r * .9, rnd(.22, .34), Math.sin(a) * r * .9)), m = o.clone().lerp(t, .55).add(V3(0, .035, 0)); tube(anem, [o, m, t], [.016, .014, .019], ['#a58aab', '#cdb8d0', '#ffffff'], [0, .05, .12], 5); }
   // Seagrass
   const sg = new Mesher();
-  for (let i = 0; i < 12; i++) { const x = rnd(-.3, .3), z = rnd(-.3, .3), h = rnd(.4, 1), a = rnd(6.28), s = V3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(.018); for (let j = 0; j < 3; j++) { const u = j / 3, v = (j + 1) / 3, A = V3(x, u * h, z), B = V3(x + v * v * .1, v * h, z), k = 1 - v * .7, l = 1 - u * .7; sg.quad(A.clone().addScaledVector(s, -l), A.clone().addScaledVector(s, l), B.clone().addScaledVector(s, k), B.clone().addScaledVector(s, -k), ['#3f6b2f', '#3f6b2f', '#93b85a', '#93b85a'], [u * u * .3, u * u * .3, v * v * .3, v * v * .3], V3(0, 1, 0)); } }
+  for (let i = 0; i < 12; i++) { const x = rnd(-.3, .3), z = rnd(-.3, .3), h = rnd(.4, 1), a = rnd(6.28), s = V3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(.018); for (let j = 0; j < 3; j++) { const u = j / 3, v = (j + 1) / 3, A = V3(x, u * h, z), B = V3(x + v * v * .1, v * h, z), k = 1 - v * .7, l = 1 - u * .7; const f = V3(-s.z, 0, s.x).multiplyScalar(.7); for (const q of [-1, 1]) sg.quad(A.clone().addScaledVector(f, l), A.clone().addScaledVector(s, q * l), B.clone().addScaledVector(s, q * k), B.clone().addScaledVector(f, k), ['#33592a', '#47763a', '#a0c266', '#7fa64c'], [u * u * .3, u * u * .3, v * v * .3, v * v * .3], V3(s.x * q * 30, 1, s.z * q * 30).normalize()); /* folded, so it never vanishes edge-on */ } }
 
   const place = (n, s0, s1, sc, cols, o = {}) => {
     const out = [], hubs = Array.from({ length: Math.ceil(n / 9) }, () => [A0 + rnd(-.62, .62), rnd(s0, Math.min(s1, 105))]);

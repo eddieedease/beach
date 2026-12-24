@@ -254,11 +254,12 @@ export function patch(mat, { vert = '', frag = '', normal = '', rough = '', key 
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vW,vL;\n${GLSL}\n${fhead}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${frag}
+        diffuseColor.rgb=clamp(diffuseColor.rgb,0.,1.); ${frag}
         if(uUnder<.5) diffuseColor.rgb*=cloudShade(vW.xz)*(1.-.28*uWet*step(.1,vW.y));
         if(vW.y<.1){ float dp=max(-vW.y,0.);
           diffuseColor.rgb*=exp(-dp*vec3(.13,.022,.012));
           diffuseColor.rgb*=.86+caustic(vW.xz+vW.y*.35)*.8*smoothstep(0.,.7,dp)*exp(-dp*.09)*uDay; }`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,8.); // one stray pixel must never become a spark`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`);
   };
@@ -335,5 +336,19 @@ export function instances(geo, mat, list, { cast = true, receive = true } = {}) 
     if (e.c) m.setColorAt(i, col.set(e.c));
   });
   m.castShadow = cast; m.receiveShadow = receive; m.computeBoundingSphere(); return m;
+}
+// A round, tapering stalk along points P, with radii R, colours and sway per point
+export function tube(M, P, R, cols, sw, sides = 5) {
+  for (let i = 0; i < P.length - 1; i++) {
+    const d = P[i + 1].clone().sub(P[i]).normalize(), e = V3(Math.abs(d.y) > .9 ? 1 : 0, Math.abs(d.y) > .9 ? 0 : 1, 0).cross(d).normalize(), f = d.clone().cross(e);
+    const n = (j) => e.clone().multiplyScalar(Math.cos(j / sides * 6.2832)).addScaledVector(f, Math.sin(j / sides * 6.2832)), c = (k, j) => P[k].clone().addScaledVector(n(j), R[k]);
+    for (let j = 0; j < sides; j++) M.quad(c(i, j), c(i, j + 1), c(i + 1, j + 1), c(i + 1, j), [cols[i], cols[i], cols[i + 1], cols[i + 1]], [sw[i], sw[i], sw[i + 1], sw[i + 1]], [n(j), n(j + 1), n(j + 1), n(j)]);
+  }
+}
+// A wing with thickness: stations from the body to the tip, { z, f: front, b: back, y, h: half thickness, s: sway, c: colour }
+export function wing(M, S, q) {
+  const N = (x, y) => V3(x, y, 0).normalize(), up = [N(.55, 1), N(0, 1), N(-.35, 1)], dn = [N(.55, -1), N(0, -1), N(-.35, -1)];
+  const pt = (e, k, t) => V3([e.f, e.f * .68 + e.b * .32, e.b][k], (e.y || 0) + (k === 1 ? e.h * (t ? 1 : -.45) : 0), q * e.z);
+  for (let i = 0; i < S.length - 1; i++) for (let k = 0; k < 2; k++) for (const t of [1, 0]) { const a = S[i], b = S[i + 1], n = t ? up : dn; M.quad(pt(a, k, t), pt(a, k + 1, t), pt(b, k + 1, t), pt(b, k, t), [a.c, a.c, b.c, b.c], [a.s, a.s, b.s, b.s], [n[k], n[k + 1], n[k + 1], n[k]]); }
 }
 export { V3 };

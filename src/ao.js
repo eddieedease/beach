@@ -21,7 +21,7 @@ export class AOPass extends Pass {
     this.mix = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader, uniforms: { tDiffuse: { value: null }, tA: { value: this.rt.texture }, tD: { value: null }, uS: this.ao.uniforms.uS, uN: { value: cam.near } }, fragmentShader: `
       varying vec2 vUv; uniform sampler2D tDiffuse,tA,tD; uniform vec2 uS; uniform float uN;
       float lz(vec2 u){ return uN/max(1.-texture2D(tD,u).r,1e-6); }
-      void main(){ vec4 c=texture2D(tDiffuse,vUv); float z=lz(vUv), s=0., w=0.;
+      void main(){ vec4 c=min(texture2D(tDiffuse,vUv),40.); float z=lz(vUv), s=0., w=0.;
         for(int y=-2;y<2;y++) for(int x=-2;x<2;x++){ vec2 u=vUv+(vec2(float(x),float(y))+.5)/uS; float k=1./(1e-3+abs(lz(u)-z)/z*30.+.05); s+=texture2D(tA,u).r*k; w+=k; }
         float a=s/w; c.rgb*=mix(vec3(a),vec3(1.),vec3(.10,.05,.0)*(1.-a)); gl_FragColor=c; }` });
     this.quad = new FullScreenQuad(this.ao);

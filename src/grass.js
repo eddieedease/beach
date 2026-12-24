@@ -19,9 +19,9 @@ export function buildGrass(scene) {
       float gust=sin(uTime*1.3+c.x*.22+c.y*.17)*.5+sin(uTime*2.9+c.x*.9-c.y*.6+aSeed.z*4.)*.22+.35;
       vec2 bend=dir*(.35+.4*fract(aSeed.w*5.+b))+vec2(.75,.45)*gust*(.35+uWind*.9); vec2 aw=c-uPl.xz; float near=length(aw); bend+=aw/(near+.05)*smoothstep(.75,.15,near)*2.2;
       P.xz+=bend*y*y*H; P.y+=y*H*(1.-.22*dot(bend,bend)*y*.5); transformed=P; vB=vec2(y,fract(aSeed.z*13.+b*5.));`,
-    fhead: 'varying vec2 vB;',
-    frag: `vec3 gc=grassCol(vW.xz); diffuseColor.rgb=mix(gc*.95,gc*2.0+vec3(.05,.05,.0),vB.x)*(.8+.45*vB.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.36,.17),step(.86,vB.y)*vB.x*.8);
-      totalEmissiveRadiance+=through(diffuseColor.rgb,vW)*vB.x*.7;`,
+    fhead: 'varying vec2 vB; vec2 gB;',
+    frag: `gB=clamp(vB,0.,1.); /* edge-on blades overshoot */ vec3 gc=grassCol(vW.xz); diffuseColor.rgb=mix(gc*.95,gc*2.0+vec3(.05,.05,.0),gB.x)*(.8+.45*gB.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.36,.17),step(.86,gB.y)*gB.x*.8);
+      totalEmissiveRadiance+=through(diffuseColor.rgb,vW)*gB.x*.7;`,
     normal: 'normal=normalize((viewMatrix*vec4(.25*sin(vB.y*40.),1.,.25*cos(vB.y*40.),0.)).xyz);',
   });
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; scene.add(m);

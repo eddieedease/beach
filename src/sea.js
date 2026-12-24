@@ -75,21 +75,21 @@ export function buildSea(scene, renderer) {
           body+=vec3(.05,.46,.36)*light*thin*mix(.28,.50,smoothstep(.1,.5,uSun.y))+vec3(.16,.46,.24)*uLight*uDay*thin*pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),2.)*.26; // light through the thin top of a wave
           vec3 hl=normalize(uSun+V); float sp=max(dot(R,uSun),0.);
           vec3 spec=uSunCol*(pow(sp,700.)*18.+pow(sp,60.)*.35)*uDay;
-          vec3 md=uMoon; spec+=vec3(.7,.82,1.)*pow(max(dot(R,md),0.),260.)*2.2*uNight;
+          spec=min(spec,vec3(5.)); vec3 md=uMoon; spec+=vec3(.7,.82,1.)*pow(max(dot(R,md),0.),260.)*2.2*uNight;
           float f1=texture2D(uNoise,p*.21+uTime*vec2(.012,-.01)).g, f2=texture2D(uNoise,p*.73-uTime*vec2(.02,.013)).r, fn=f1*.6+f2*.4;
           float lace=1.-smoothstep(.0,.16,abs(f1-.5)+abs(f2-.5)*.35);
-          float edge=1.-smoothstep(.0,.16+.12*f1,depth);
+          float edge=1.-smoothstep(.0,.045+.15*f1*f1,depth);
           float foam=smoothstep(.30,.75,edge*(.55+fn*.8));
           foam=max(foam,smoothstep(.30,.56,white+(bub-.5)*.35*close));
           float back=max(w.X,0.), trail=max(w.bore,w.plunge*.6)*exp(-back*.17)*smoothstep(-.6,.5,w.X);
           foam=max(foam,smoothstep(1.02-trail*.62,1.22-trail*.5,f1*.75+f2*.55)*smoothstep(.02,.2,trail)); foam=max(foam,lace*trail*.8);
           foam=max(foam,lace*smoothstep(17.,7.,s)*smoothstep(0.,3.,s)*.38);
           foam=max(foam,lace*(1.-smoothstep(.1,.7,depth))*.6);
-          float fizz=texture2D(uNoise,p*2.7+uTime*.01).r*.6+texture2D(uNoise,p.yx*6.1).g*.4; foam=mix(foam,smoothstep(.0,.55,foam-(1.-foam)*.0-(fizz-.32)*1.5*(1.-white)),close*.8*step(.001,foam)); // foam is made of bubbles
+          float fizz=mix(texture2D(uNoise,mat2(.81,.59,-.59,.81)*p*1.7+uTime*.01).r,texture2D(uNoise,mat2(.26,-.97,.97,.26)*p*2.3).r,smoothstep(.35,.65,f1))*.6+mix(texture2D(uNoise,mat2(.5,.87,-.87,.5)*p*5.3).g,texture2D(uNoise,mat2(.94,-.34,.34,.94)*p*3.9).g,smoothstep(.35,.65,f2))*.4; foam=mix(foam,smoothstep(.0,.55,foam-(1.-foam)*.0-(fizz-.32)*1.5*(1.-white)),close*.8*step(.001,foam)); // foam is made of bubbles
           foam*=smoothstep(.0,.012,depth);
           float lit=clamp(dot(N,uSun)*.6+.5,0.,1.); vec3 fc=(uLight*.30*mix(1.,lit*1.25,max(white,.25))+uHorizon*.24+uZenith*.30)*(.70+.30*f2+.24*fine.r*white+(mix(fizz,bub,white)-.5)*.55*close)*mix(1.,.62+.55*smoothstep(.0,.8,top),white);
           // Bioluminescence: breaking waves glow blue at night
-          vec3 bio=vec3(.02,.55,1.)*uNight*(foam*1.1+crest*.22)*(.35+f2*1.1);
+          vec3 bio=vec3(.02,.55,1.)*uNight*uNight*(foam*(.13+.5*white)+crest*.14)*(.1+fizz*fizz*2.6);
           a=1.-T*(1.-F); col=body*(1.-T)*(1.-F)+sky*F+spec;
           col=mix(col,fc,foam)+bio; a=mix(a,1.,foam);
           float haze=1.-exp(-pow(dist*uHaze,2.)); vec3 hz=skyColor(normalize(vec3(-V.x,.004,-V.z)),0.);
@@ -117,9 +117,9 @@ export function buildSea(scene, renderer) {
   sg.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(sn * 4).map(() => Math.random()), 4));
   const spray = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `attribute vec4 aS; varying vec2 vUv; varying float vA,vR; ${GLSL}
       void main(){ vec2 C=vec2(64.), p=mod(aS.xy*C-cameraPosition.xz,C)-C*.5; float edge=smoothstep(32.,22.,length(p)); p+=cameraPosition.xz; vec2 hm=hmap(p), dir=seaDir(p); Surf a=surfAt(p,hm); float ok=smoothstep(5.,3.5,abs(a.X));
-        p-=dir*a.X; hm=hmap(p); Surf w=surfAt(p,hm); float l=fract(uTime*(.75+.5*aS.z)+aS.w*7.), pw=w.plunge*smoothstep(1.,.35,w.bore*.8)+w.bore*.35; pw*=smoothstep(.25,.6,w.A)*ok*edge;
+        p-=dir*a.X; hm=hmap(p); Surf w=surfAt(p,hm); float l=fract(uTime*(.75+.5*aS.z)+aS.w*7.), pw=w.plunge*smoothstep(1.,.35,w.bore*.8)+w.bore*.35; pw=smoothstep(.12,.7,pw)*smoothstep(.3,.6,w.A)*ok*edge;
         vec3 P=vec3(p.x,swell(p,hm.y)+w.A*.75,p.y); P.xz-=dir*(1.05-1.5*l+(aS.z-.5)*.7); P.y+=(1.5*(.5+aS.x)*l-2.1*l*l)*(.5+w.A*.6);
-        float fineD=step(.45,aS.y), z=mix(.35+.75*l,.035,fineD)*step(.02,pw); vR=aS.x*6.28; vUv=uv; vA=pw*(1.-l)*smoothstep(0.,.12,l)*mix(.20,.75,fineD);
+        float fineD=step(.45,aS.y), z=mix(.22+.42*l,.022,fineD)*step(.02,pw); vR=aS.x*6.28; vUv=uv; vA=pw*(1.-l)*smoothstep(0.,.12,l)*mix(.16,.5,fineD)*smoothstep(1.5,4.,length(P-cameraPosition)); // never in your face
         vec4 m=viewMatrix*vec4(P,1.); m.xy+=position.xy*z; gl_Position=projectionMatrix*m; }`,
     fragmentShader: `varying vec2 vUv; varying float vA,vR; ${GLSL} void main(){ if(uUnder>.5) discard; vec2 q=vUv*2.-1.; float a=smoothstep(1.,.15,length(q)+(texture2D(uNoise,vUv*.35+vR).r-.5)*.7)*vA; gl_FragColor=vec4(uLight*.28+uHorizon*.28+uZenith*.3+vec3(.01,.25,.5)*uNight,a); }` }));
   spray.frustumCulled = false; spray.renderOrder = 6; scene.add(spray);
@@ -153,7 +153,7 @@ export function buildSea(scene, renderer) {
 
   // Bubbles
   const nb = 90, B = Array.from({ length: nb }, () => ({ life: 0, p: V3(), v: V3(), s: 0 })), o = new THREE.Object3D(); let bi = 0;
-  const bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.ShaderMaterial({
+  const bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false, vertexShader: `varying vec3 vN,vV; void main(){ vec4 w=instanceMatrix*vec4(position,1.); vN=normal; vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vN,vV; uniform vec3 uFogCol; void main(){ float f=1.-abs(dot(normalize(vN),vV)); gl_FragColor=vec4(uFogCol*2.+vec3(.12)+step(.93,dot(normalize(vN),normalize(vec3(.3,.9,.3)))),.10+.75*f*f); }`,
   }), nb);
