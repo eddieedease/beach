@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U, GLSL, V3, lerp, clamp, ground, waveH } from './core.js';
 
 const TIMES = [
-  { name: 'Midday', zen: [.05, .22, .62], hor: [.50, .76, .92], sun: [.62, .72, .34], sc: [1, .93, .80], li: 3.3, hs: [.62, .82, 1], hg: [.78, .66, .46], hi: 1.5, cl: [1, 1, 1], night: 0, day: 1, ex: 1.12 },
+  { name: 'Midday', zen: [.045, .17, .50], hor: [.36, .60, .82], sun: [.62, .72, .34], sc: [1, .93, .80], li: 3.3, hs: [.62, .82, 1], hg: [.78, .66, .46], hi: 1.5, cl: [1, 1, 1], night: 0, day: 1, ex: 1.12 },
   { name: 'Golden hour', zen: [.11, .25, .52], hor: [1.0, .66, .36], sun: [.42, .24, .88], sc: [1, .62, .30], li: 3.4, hs: [.72, .72, .86], hg: [.85, .58, .36], hi: 1.15, cl: [1.1, .80, .62], night: 0, day: 1, ex: .95 },
   { name: 'Sunset', zen: [.10, .10, .32], hor: [1.15, .40, .20], sun: [.12, .055, .99], sc: [1, .36, .14], li: 2.0, hs: [.66, .50, .74], hg: [.62, .36, .32], hi: 1.0, cl: [1.0, .42, .36], night: .12, day: .9, ex: 1.0 },
   { name: 'Starlight', zen: [.004, .009, .032], hor: [.022, .05, .10], sun: [.05, -.35, .93], sc: [.42, .60, 1], li: .75, hs: [.16, .26, .5], hg: [.07, .09, .14], hi: .85, cl: [.035, .05, .085], night: 1, day: 0, ex: 1.25 },
@@ -47,12 +47,12 @@ export function buildSea(scene, renderer) {
           float path=depth/max(V.y*.72+.28,.3);
           float T=exp(-path*.17);
           vec3 light=uLight*.30*(.35+.65*uDay)+uZenith*.35+uHorizon*.16;
-          vec3 body=mix(vec3(.05,.62,.60),vec3(.004,.14,.30),1.-exp(-depth*.13))*light;
+          vec3 body=mix(vec3(.03,.50,.50),vec3(.003,.10,.23),1.-exp(-depth*.16))*light;
           float crest=breaker(p,s)*smoothstep(1.,9.,s)*(1.-smoothstep(30.,60.,s));
           body+=vec3(.05,.40,.34)*light*crest*.5;
           vec3 hl=normalize(uSun+V); float sp=max(dot(R,uSun),0.);
           vec3 spec=uSunCol*(pow(sp,700.)*18.+pow(sp,60.)*.35)*uDay;
-          vec3 md=normalize(vec3(-.35,.62,.7)); spec+=vec3(.7,.82,1.)*pow(max(dot(R,md),0.),260.)*2.2*uNight;
+          vec3 md=uMoon; spec+=vec3(.7,.82,1.)*pow(max(dot(R,md),0.),260.)*2.2*uNight;
           float f1=texture2D(uNoise,p*.21+uTime*vec2(.012,-.01)).g, f2=texture2D(uNoise,p*.73-uTime*vec2(.02,.013)).r, fn=f1*.6+f2*.4;
           float lace=1.-smoothstep(.0,.16,abs(f1-.5)+abs(f2-.5)*.35);
           float edge=1.-smoothstep(.0,.16+.12*f1,depth);
@@ -62,7 +62,7 @@ export function buildSea(scene, renderer) {
           foam=max(foam,lace*trail*.75);
           foam=max(foam,lace*(1.-smoothstep(.1,.7,depth))*.6);
           foam*=smoothstep(.0,.025,depth);
-          vec3 fc=(uLight*.34+uHorizon*.30+uZenith*.3)*1.0;
+          vec3 fc=(uLight*.24+uHorizon*.26+uZenith*.3)*(.72+.45*f2);
           // Bioluminescence: breaking waves glow blue at night
           vec3 bio=vec3(.02,.55,1.)*uNight*(foam*1.1+crest*.22)*(.35+f2*1.1);
           a=1.-T*(1.-F); col=body*(1.-T)*(1.-F)+sky*F+spec;

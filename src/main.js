@@ -3,6 +3,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { AOPass } from './ao.js';
+import { buildGrass } from './grass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { A0, ISLE, U, V3, clamp, lerp, ground, shore, at, waveH, cullCells } from './core.js';
 import { buildLand, spots, jetty } from './land.js';
@@ -21,18 +23,19 @@ const KEY = 'somewhere-warm'; let save = {}; try { save = JSON.parse(localStorag
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef(scene), cozy = buildCozy(scene, save), life = buildLife(scene, save), audio = makeAudio();
+const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef(scene), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), audio = makeAudio();
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }));
-const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .28, .7, 1.0);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
+const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
 const lens = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uT: U.uTime, uU: U.uUnder }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
   fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uT,uU; void main(){ vec2 u=vUv; u+=uU*.0022*vec2(sin(u.y*17.+uT*1.3),cos(u.x*15.+uT*1.1)); vec4 c=texture2D(tDiffuse,u);
+    c.rgb=.18*pow(max(c.rgb,0.)/.18,vec3(1.32)); c.rgb=max(mix(vec3(dot(c.rgb,vec3(.2126,.7152,.0722))),c.rgb,1.2),0.);
     vec2 q=vUv-.5; c.rgb*=1.-dot(q,q)*(.38+.35*uU); c.rgb*=1.+(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)*.018; gl_FragColor=c; }`,
 });
-composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.addPass(lens); composer.addPass(new OutputPass());
+composer.addPass(new RenderPass(scene, cam)); composer.addPass(ao); composer.addPass(bloom); composer.addPass(lens); composer.addPass(new OutputPass());
 let quality = Math.min(devicePixelRatio, 2), baseFov = 68;
 function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; baseFov = w < h ? 80 : 68; cam.fov = P.seat?.fov || baseFov; cam.updateProjectionMatrix(); renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(quality); composer.setSize(w, h); }
 
@@ -185,7 +188,7 @@ function frame(now) {
   requestAnimationFrame(frame); const raw = now - last; last = now; const dt = Math.min(raw / 1000, .05); t += dt; step(dt);
   composer.render();
   // Keep it smooth on modest laptops: trade sharpness, then glow, for frame rate
-  if (raw < 250 && !document.hidden) { avg = lerp(avg, raw, .04); if (avg > 24) slow += raw; else slow = 0; if (slow > 1800) { slow = 0; avg = 17; if (quality > .85) { quality *= .82; resize(); } else if (bloom.enabled) bloom.enabled = false;  } }
+  if (raw < 250 && !document.hidden) { avg = lerp(avg, raw, .04); if (avg > 24) slow += raw; else slow = 0; if (slow > 1800) { slow = 0; avg = 17; if (grass.mesh.geometry.instanceCount > 12000) grass.thin(); else if (quality > .85) { quality *= .82; resize(); } else if (ao.enabled) ao.enabled = false; else if (bloom.enabled) bloom.enabled = false;  } }
 }
 function step(dt) {
   if (playing) move(dt); else if (!started) { tour += dt; P.yaw = Math.PI + .12 + Math.sin(tour * .09) * .28; }
@@ -197,13 +200,15 @@ function step(dt) {
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
   sea.update(dt, t, cam.position, under); land.update(dt, t, p); reef.update(dt, t, p); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
   life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music);
-  cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
+  grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
   if (playing && (checkT -= dt) < 0) { checkT = .2; findOffer(); if ((saveT -= .2) < 0) { saveT = 20; store(); } if (capT <= 0) for (const [n, f, s] of FINDS) if (!found.has(n) && f()) { found.add(n); say(s); audio.chime(); break; } }
 }
 // Time a few real frames behind the title and pick a sharpness this machine can hold at 60 fps
 { const gl = renderer.getContext(), px = new Uint8Array(4), one = () => { step(.016); composer.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-  one(); one(); const s = performance.now(); for (let i = 0; i < 6; i++) one(); const ms = (performance.now() - s) / 6;
+  const time = () => { one(); one(); const s = performance.now(); for (let i = 0; i < 6; i++) one(); return (performance.now() - s) / 6; };
+  for (let i = 0; i < 24; i++) one(); // let the graphics card wake up first
+  let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };

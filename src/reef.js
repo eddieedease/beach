@@ -7,7 +7,7 @@ import { solid, movers } from './collide.js';
 const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
 function corals(scene) {
-  const mat = patch(lam(), { key: 'coral', frag: `diffuseColor.rgb*=.8+.45*texture2D(uNoise,vW.xz*1.3+vW.y).r;` });
+  const mat = patch(lam(), { key: 'coral', bump: [2.4, .9], frag: `diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.8)*(.55+.75*texture2D(uNoise,vW.xz*2.3+vW.y*1.7).r);` });
   const soft = patch(lam({ side: THREE.DoubleSide }), { key: 'soft', vert: SWAY });
   // Staghorn: recursive branches
   const stag = new Mesher(), cyl = new THREE.CylinderGeometry(.5, 1, 1, 5, 1, true).translate(0, .5, 0), ball = new THREE.SphereGeometry(1, 7, 5);
@@ -55,7 +55,7 @@ function corals(scene) {
   scene.add(
     scatter(stag.build(), mat, hard(place(420, 36, 135, [.8, 2.3], ['#ff8fa8', '#ffb36b', '#9f86ff', '#ffe08a', '#7fc4ff', '#ff7f6b']), .4, .6, .55), R),
     scatter(table.build(), mat, hard(place(120, 45, 130, [.8, 2.2], ['#d99a6c', '#8fb58a', '#b98ad0', '#e0b070'], { top: -2.6 }), .5, 1, .2), R),
-    scatter(brain, patch(lam(), { key: 'brain' }), hard(place(150, 36, 135, [.3, 1.1], ['#d8b04a', '#8fbf5a', '#e08a5a', '#c78fb0', '#6fb59a']), 0, 1, .82), R),
+    scatter(brain, patch(lam(), { key: 'brain', bump: [2., .7] }), hard(place(150, 36, 135, [.3, 1.1], ['#d8b04a', '#8fbf5a', '#e08a5a', '#c78fb0', '#6fb59a']), 0, 1, .82), R),
     scatter(tubes.build(), mat, hard(place(230, 45, 130, [.8, 1.8], hot), .45, .4, .65), R),
     scatter(fan.build(), soft, place(260, 45, 130, [.8, 1.9], ['#ff5fa0', '#b45fe0', '#ff8a4a', '#ffd24a'], { top: -2.6 }), R),
     scatter(anem.build(), soft, an, { ...R, cast: false }),
@@ -76,14 +76,15 @@ function corals(scene) {
   for (let i = 0; i < 70; i++) ch.add(new THREE.CylinderGeometry(.035, .035, .01, 8), { pos: [rnd(-.33, .33), .4 + rnd(.07), rnd(-.18, .18)], rot: [rnd(-.8, .8), 0, rnd(-.8, .8)], color: '#ffcf4a' });
   const cx = wx + 3.4, cz = wz - 2.6, chest = new THREE.Mesh(ch.build(), patch(lam({ side: THREE.DoubleSide }), { key: 'chest' })); chest.position.set(cx, ground(cx, cz) - .06, cz); chest.rotation.y = 2.6; chest.castShadow = true; scene.add(chest); spots.chest = chest.position; solid('b', { x: cx, z: cz, hx: .42, hz: .28, y1: chest.position.y + .75, ry: 2.6 });
 }
-const mat2 = (c = '#fff') => patch(new THREE.MeshLambertMaterial({ color: c }), { key: 'reefrock', frag: `vec4 q1=texture2D(uNoise,vW.xz*.3+vW.y*.21),q2=texture2D(uNoise,vW.xy*.7); diffuseColor.rgb*=.55+q1.r*.9; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.17,.28),smoothstep(.45,.85,q2.g)*.55);` });
+const mat2 = (c = '#fff') => patch(new THREE.MeshLambertMaterial({ color: c }), { key: 'reefrock', bump: [.4, 1.6], frag: `vec4 q1=texture2D(uNoise,vW.xz*.3+vW.y*.21),q2=texture2D(uNoise,vW.xy*.7); diffuseColor.rgb*=.55+q1.r*.9; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.17,.28),smoothstep(.45,.85,q2.g)*.55);` });
 
 // ---- Fish ----
 // Body is lofted along +x; `paint(u,v)` gets length (0 nose..1 tail) and height (-1..1).
-function fishGeo({ H, W = .3, paint, tail = '#fff', fin = '#fff', dorsal = .35, fork = .5, nose = .55, S = 12, R = 8 }) {
+function fishGeo({ H, W = .3, paint, tail = '#fff', fin = '#fff', dorsal = .35, fork = .5, nose = .55, S = 14, R = 12 }) {
   const M = new Mesher(), prof = (u) => H * (Math.pow(Math.sin(Math.PI * Math.pow(clamp(u * .97 + .015), nose + .12)), .75) * .94 + .05 + .05 * u);
   const P = (i, j) => { const u = i / S, a = j / R * 6.2832, h = prof(u); return V3(.5 - u, Math.sin(a) * h, Math.cos(a) * h * W / H * (1 - u * .6)); };
-  for (let i = 0; i < S; i++) for (let j = 0; j < R; j++) { const a = (j + .5) / R * 6.2832, c = (ii, jj) => paint(ii / S, Math.sin(jj / R * 6.2832)); M.quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), [c(i, j), c(i, j + 1), c(i + 1, j + 1), c(i + 1, j)], [0, 0, 0, 0], V3(0, Math.sin(a), Math.cos(a) * 1.2).normalize()); }
+  const N = (i, j) => { const a = j / R * 6.2832, sl = (prof(clamp((i + .5) / S)) - prof(clamp((i - .5) / S))) * S; return V3(sl * .8, Math.sin(a), Math.cos(a) * 1.6).normalize(); };
+  for (let i = 0; i < S; i++) for (let j = 0; j < R; j++) { const c = (ii, jj) => paint(ii / S, Math.sin(jj / R * 6.2832)); M.quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), [c(i, j), c(i, j + 1), c(i + 1, j + 1), c(i + 1, j)], [0, 0, 0, 0], [N(i, j), N(i, j + 1), N(i + 1, j + 1), N(i + 1, j)]); }
   const n = V3(0, .5, .86), th = Math.max(H * 1.05, .14); // fins
   for (const q of [1, -1]) M.quad(V3(-.47, 0, 0), V3(-.6, q * th * .55, 0), V3(-.74, q * th, 0), V3(-.74 + fork * .2, 0, 0), tail, [0, 0, 0, 0], n);
   for (let i = Math.round(S * .25); i < S * .84; i++) for (const q of [1, -.75]) { if (q < 0 && i < S / 2) continue; const u = i / S, v = (i + 1) / S, h = (x) => prof(x) + H * dorsal * Math.sin(Math.PI * clamp((x - .18) / .74)) ** .6; M.quad(V3(.5 - u, prof(u) * q * .9, 0), V3(.5 - v, prof(v) * q * .9, 0), V3(.46 - v, h(v) * q, 0), V3(.46 - u, h(u) * q, 0), fin, [0, 0, 0, 0], n); }
@@ -93,16 +94,16 @@ function fishGeo({ H, W = .3, paint, tail = '#fff', fin = '#fff', dorsal = .35, 
 const mixc = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(t)).getHexString();
 const SPECIES = [
   { n: 24, L: .3, sp: .8, spread: 1.9, k: 5, fish: { H: .34, W: .1, nose: .6, dorsal: .3, tail: '#ffe95a', fin: '#ffd21f', paint: (u, v) => mixc('#ffd814', '#ffef7a', -v) } }, // yellow tang
-  { n: 60, L: .13, sp: .9, spread: 1.6, k: 4, fish: { S: 7, R: 6, H: .2, W: .12, tail: '#8fd8ff', fin: '#3f8cff', paint: (u, v) => mixc('#2468ff', '#7fe0ff', -v * .8 + .2) } }, // blue chromis
+  { n: 60, L: .13, sp: .9, spread: 1.6, k: 4, fish: { S: 9, R: 8, H: .2, W: .12, tail: '#8fd8ff', fin: '#3f8cff', paint: (u, v) => mixc('#2468ff', '#7fe0ff', -v * .8 + .2) } }, // blue chromis
   { n: 16, L: .5, sp: .9, spread: 3.2, k: 3, fish: { H: .21, W: .15, fork: .2, tail: '#ff7fb0', fin: '#ff9a5a', paint: (u, v) => u < .16 ? '#ffb27a' : mixc(mixc('#1fc7b6', '#4f8cff', u), '#ff8fc0', (-v - .3) * 1.4) } }, // parrotfish
   { n: 18, L: .32, sp: .7, spread: 1.7, k: 2, fish: { H: .36, W: .09, nose: .55, dorsal: .5, fork: 0, tail: '#ffd21f', fin: '#ffcf30', paint: (u) => u < .1 ? '#fff' : u < .22 ? '#1b1b22' : u < .5 ? '#fffbe8' : u < .64 ? '#1b1b22' : u < .9 ? '#fff6d0' : '#ffd21f' } }, // butterflyfish
   { n: 20, L: .28, sp: .9, spread: 1.8, k: 2, fish: { H: .28, W: .1, tail: '#ffd21f', fin: '#1a2e9a', paint: (u, v) => (u > .3 && u < .85 && v > .15 && v < .75) || u > .92 ? '#0c1030' : '#2455ff' } }, // regal tang
-  { n: 230, L: .17, sp: 1.5, spread: 3.4, k: 1, ball: true, fish: { S: 7, R: 6, H: .13, W: .09, dorsal: .25, tail: '#b8ccd8', fin: '#a8c0cf', paint: (u, v) => mixc('#e8f4fa', '#4a7f9f', v * 1.3) } }, // silversides
+  { n: 230, L: .17, sp: 1.5, spread: 3.4, k: 1, ball: true, fish: { S: 9, R: 8, H: .13, W: .09, dorsal: .25, tail: '#b8ccd8', fin: '#a8c0cf', paint: (u, v) => mixc('#e8f4fa', '#4a7f9f', v * 1.3) } }, // silversides
   { n: 34, L: .24, sp: .8, spread: 2.2, k: 3, fish: { H: .22, W: .12, fork: .8, tail: '#ffb0d0', fin: '#ff7fb0', paint: (u, v) => mixc('#ff8a3c', '#ff5f8f', u) } }, // anthias
 ];
 function fish(scene) {
   const groups = [], vert = `float tl=smoothstep(.35,-.75,position.x); transformed.z+=sin(uTime*9.+ph+position.x*4.5)*tl*.13;`;
-  const mk = (sp, n) => { const m = new THREE.InstancedMesh(fishGeo(sp.fish), patch(lam({ side: THREE.DoubleSide, emissive: '#fff', emissiveIntensity: .0 }), { key: 'fish', vert, frag: 'diffuseColor.rgb*=1.25;' }), n); m.frustumCulled = false; scene.add(m); return m; };
+  const mk = (sp, n) => { const m = new THREE.InstancedMesh(fishGeo(sp.fish), patch(lam({ side: THREE.DoubleSide, emissive: '#fff', emissiveIntensity: .0 }), { key: 'fish', vert, frag: `diffuseColor.rgb*=1.15*(.82+.3*texture2D(uNoise,vL.xy*vec2(3.,4.)).g); { vec3 v=normalize(cameraPosition-vW),fn=normalize(vNormal*mat3(viewMatrix)); totalEmissiveRadiance+=uLight*.12*uDay*pow(max(dot(fn,normalize(v+uSun)),0.),24.)*exp(min(vW.y,0.)*.08); }` }), n); m.frustumCulled = false; scene.add(m); return m; };
   for (const sp of SPECIES) {
     const schools = [];
     for (let q = 0; q < sp.k; q++) {
@@ -164,7 +165,7 @@ function bigOnes(scene) {
   // Dolphins, passing by now and then
   const D = new Mesher(), S = 18, prof = (u) => .17 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u * .96 + .02), .72)), .8) + .012, sp = new THREE.SphereGeometry(1, 10, 8);
   const DP = (i, j) => { const u = i / S, a = j / 12 * 6.283, r = prof(u); return V3(1 - u * 2, Math.sin(a) * r, Math.cos(a) * r * .9); };
-  for (let i = 0; i < S; i++) for (let j = 0; j < 12; j++) { const a = (j + .5) / 12 * 6.283; D.quad(DP(i, j), DP(i, j + 1), DP(i + 1, j + 1), DP(i + 1, j), Math.sin(a) < -.35 ? '#d5e0e6' : '#62788a', [0, 0, 0, 0], V3(0, Math.sin(a), Math.cos(a))); }
+  for (let i = 0; i < S; i++) for (let j = 0; j < 12; j++) { const a = (j + .5) / 12 * 6.283; const nn = (j) => V3(0, Math.sin(j / 12 * 6.283), Math.cos(j / 12 * 6.283)), dc = (j) => (Math.sin(j / 12 * 6.283) < -.4 ? '#cdd8de' : '#566b7c'); D.quad(DP(i, j), DP(i, j + 1), DP(i + 1, j + 1), DP(i + 1, j), [dc(j), dc(j + 1), dc(j + 1), dc(j)], [0, 0, 0, 0], [nn(j), nn(j + 1), nn(j + 1), nn(j)]); }
   D.add(sp, { pos: [1.02, -.03, 0], scale: [.16, .035, .045], color: '#6f8595' }); D.tri(V3(.1, .15, 0), V3(-.28, .13, 0), V3(-.26, .38, 0), '#556a7b'); for (const q of [-1, 1]) { D.tri(V3(.42, -.08, q * .1), V3(.22, -.1, q * .1), V3(.14, -.2, q * .4), '#556a7b', [0, 0, 0], V3(0, 1, 0)); D.tri(V3(-.9, 0, 0), V3(-1.05, 0, 0), V3(-1.2, 0, q * .3), '#556a7b', [0, 0, 0], V3(0, 1, 0)); }
   const dg = D.build(), dm = patch(lam({ side: THREE.DoubleSide }), { key: 'dolphin' }), dol = [0, 1, 2].map(() => { const m = new THREE.Mesh(dg, dm); scene.add(m); return m; }); spots.dolphins = dol.map((d) => d.position);
   const look = V3(), prev = V3();

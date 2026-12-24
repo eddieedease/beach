@@ -24,20 +24,28 @@ function terrain() {
       vec2 hm=hmap(vW.xz); float inl=-hm.y, dist=length(vW-cameraPosition);
       vec4 n1=texture2D(uNoise,vW.xz*.021), n2=texture2D(uNoise,vW.xz*.19), n3=texture2D(uNoise,vW.xz*1.9);
       float near=exp(-dist*.07);
-      vec3 sand=mix(vec3(.80,.59,.34),vec3(.92,.74,.49),n1.r);
-      sand*=.90+.2*n2.g; sand*=1.+(n3.g-.5)*.8*near;
+      vec4 n4=texture2D(uNoise,vW.zx*7.3);
+      vec3 sand=mix(vec3(.74,.56,.355),vec3(.93,.77,.535),n1.r*.6+n2.g*.4);
+      sand*=1.+(n3.g-.5)*.35*exp(-dist*.05)+(n4.r-.5)*.75*exp(-dist*.28); // grain up close
+      float line=vW.y+(n1.g-.5)*.5+(n2.r-.5)*.14, drift=smoothstep(.09,.0,abs(line-.72))*smoothstep(.42,.62,n2.g)+smoothstep(.05,.0,abs(line-.55))*smoothstep(.5,.68,n2.b)*.7; // what the last high tide left
+      sand=mix(sand,vec3(.20,.15,.095),drift*smoothstep(.44,.66,n3.r*.6+n4.g*.4)*.75);
+      sand*=1.-.10*smoothstep(.45,.7,n2.r)*smoothstep(.4,.9,vW.y);
       float wet=(1.-smoothstep(.10,.42,vW.y+(n2.r-.5)*.12))*smoothstep(-1.2,-.1,vW.y);
-      sand*=mix(vec3(1.),vec3(.56,.52,.49),wet);
+      wet=max(wet,uWet*.75); sand*=mix(vec3(1.),vec3(.47,.43,.40),wet);
       float g=smoothstep(17.,27.,inl+(n1.r-.5)*16.+(n2.r-.5)*7.);
-      vec3 grass=mix(vec3(.13,.24,.055),vec3(.30,.38,.10),n2.r*.7+n1.g*.4)*(.75+.5*n3.r);
-      vec3 col=mix(sand,grass,g);
+      vec3 grass=grassCol(vW.xz)*(.55+.9*n3.r); grass=mix(grass,vec3(.17,.115,.065)*(.6+.8*n3.g),smoothstep(.60,.74,n2.g*.6+n3.r*.4)*.55*exp(-dist*.012));
+      vec3 col=mix(sand,grass,smoothstep(.15,.75,g+(n3.r-.5)*.5));
       float reef=smoothstep(.985,.90,normalize(vNormal*mat3(viewMatrix)).y)*step(vW.y,-1.);
       col=mix(col,(vec3(.42,.31,.24)+vec3(.30,.02,.16)*smoothstep(.5,.7,n2.r))*(.35+1.1*n2.g*(.6+.8*n3.r)),reef);
       col*=mix(1.,.72,smoothstep(-.5,-3.,vW.y)); col=mix(col,vec3(.50,.42,.28),smoothstep(.55,.72,n1.g*.6+n2.r*.4)*smoothstep(-2.,-3.5,vW.y)*.6);
-      diffuseColor.rgb=col;`,
+      diffuseColor.rgb=col;
+      if(uUnder<.5&&wet>.01&&vW.y>-.1){ // a film of water mirrors the sky
+        vec3 v=normalize(cameraPosition-vW); float F=.02+.98*pow(1.-max(v.y,0.),5.); vec3 r=reflect(-v,normalize(vec3((n2.b-.5)*.10,1.,(n2.a-.5)*.10)));
+        totalEmissiveRadiance+=skyColor(normalize(vec3(r.x,abs(r.y),r.z)),0.)*F*wet*wet*(1.-g)*.85; }`,
     rough: `roughnessFactor=mix(1.,.34,wet);`,
     normal: `
-      vec2 rp=(n3.ba-.5)*.35*near*(1.-wet*.8)+(n2.ba-.5)*.5*(1.-wet*.7);
+      vec2 rp=((n3.ba-.5)*.42*near+(n4.ba-.5)*.5*exp(-dist*.3))*(1.-wet*.8)+(n2.ba-.5)*mix(.34,.75,smoothstep(.5,1.1,vW.y))*(1.-wet*.7)*(1.-g*.7)+(texture2D(uNoise,vW.xz*.71+.3).ba-.5)*.5*exp(-dist*.05)*(1.-wet)*(1.-g); // trodden, dimpled dry sand
+      rp+=vec2(.8,.35)*cos(dot(vW.xz,vec2(17.,7.))+n1.r*30.+n2.r*7.)*.10*exp(-dist*.09)*smoothstep(.45,.62,n1.g)*(1.-wet)*(1.-g)*smoothstep(.5,.9,vW.y); // wind ripples
       float under=smoothstep(-.4,-1.4,vW.y)*(1.-reef);
       rp+=vec2(.45,.9)*cos(vW.x*2.2+vW.z*4.6+n1.r*16.+n2.r*4.)*.22*under*exp(-dist*.045);
       normal=normalize(normal+(viewMatrix*vec4(rp.x,0.,rp.y,0.)).xyz);`,
@@ -57,7 +65,7 @@ function palmVariant(k, low) {
   for (let i = 0; i < seg; i++) for (let j = 0; j < rs; j++) {
     const v0 = i / seg, v1 = (i + 1) / seg, a = (j + .5) / rs * 6.2832;
     M.quad(ring(v0, j, 1.1), ring(v1, j, .95), ring(v1, j + 1, .95), ring(v0, j + 1, 1.1),
-      ['#7d6a54', '#a99478', '#a99478', '#7d6a54'], [v0 * v0 * .12, v1 * v1 * .12, v1 * v1 * .12, v0 * v0 * .12], V3(Math.cos(a), .1, Math.sin(a)));
+      ['#7f7468', '#a89d8f', '#a89d8f', '#7f7468'], [v0 * v0 * .12, v1 * v1 * .12, v1 * v1 * .12, v0 * v0 * .12], [j, j, j + 1, j + 1].map((q) => V3(Math.cos(q / rs * 6.2832), .1, Math.sin(q / rs * 6.2832))));
   }
   const top = pt(1), fr = 19;
   for (let f = 0; f < fr; f++) {
@@ -81,7 +89,7 @@ function palmVariant(k, low) {
     }
   }
   const nut = new THREE.SphereGeometry(.14, 8, 6);
-  if (!low) for (let i = 0; i < 5; i++) M.add(nut, { pos: [top.x + Math.cos(i * 1.3) * .22, top.y - .2, top.z + Math.sin(i * 1.3) * .22], color: i % 2 ? '#6b4a2a' : '#7d8a3a', sway: .12 });
+  if (!low) for (let i = 0; i < 5; i++) M.add(nut, { pos: [top.x + Math.cos(i * 1.3) * .22, top.y - .2, top.z + Math.sin(i * 1.3) * .22], color: i % 2 ? '#5a3f26' : '#6f7a35', sway: .12 });
   return { geo: M.build(), pt };
 }
 
@@ -89,7 +97,8 @@ function palmVariant(k, low) {
 const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 0), 6], [HUT.x, HUT.z, 6.5], [...at(HUT.a, -5), 5], [SPRING.x, SPRING.z, 6.5], [...at(SPRING.a, -24), 5], [...at(SPRING.a, -16), 5], [...at(A0 - .5, -7), 4]];
 export const crowded = (x, z, pad = 0) => CLEAR.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + pad);
 function plants(scene) {
-  const leafMat = patch(std({ side: THREE.DoubleSide }), { vert: SWAY, key: 'leaf', frag: `diffuseColor.rgb*=1.12;` });
+  const leafMat = patch(std({ side: THREE.DoubleSide }), { vert: SWAY, key: 'leaf', frag: `float leaf=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r); vec4 lk=texture2D(uNoise,vec2(vL.x+vL.z,vL.y*2.4)*1.3);
+    diffuseColor.rgb*=mix(vec3(.60,.56,.56)*(.45+.6*lk.r+.5*lk.g),vec3(.74,.74,.58)*(.75+.5*texture2D(uNoise,vL.xz*.8+vW.xz*.05).r),leaf); totalEmissiveRadiance+=leaf*through(diffuseColor.rgb*vec3(1.1,1.15,.6),vW); { vec3 v=normalize(cameraPosition-vW), h=normalize(v+uSun); totalEmissiveRadiance+=leaf*uLight*uDay*.045*pow(max(h.y,0.),18.); }` });
   const V = [0, 1, 2].map((k) => palmVariant(k)), lists = [[], [], []], taken = [];
   const put = (x, z, k, ry, s) => {
     lists[k].push({ p: [x, ground(x, z), z], ry, s, rx: rnd(-.05, .05) }); taken.push([x, z]);
@@ -151,8 +160,9 @@ function plants(scene) {
 
 function rocks(scene) {
   const mat = patch(new THREE.MeshLambertMaterial(), {
-    key: 'rock', frag: `vec4 k1=texture2D(uNoise,vW.xz*.23+vW.y*.17), k2=texture2D(uNoise,vW.xy*.6+vW.z*.4);
-    diffuseColor.rgb*=.55+.8*k1.r*k2.g*1.6; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.13,.06),smoothstep(.5,-.2,vW.y)*.5);` });
+    key: 'rock', bump: [.35, 1.5], frag: `vec3 rn=normalize(vNormal*mat3(viewMatrix)); vec4 k1=tri(vW,rn,.21), k2=tri(vW,rn,1.1);
+    float crack=smoothstep(.0,.05,abs(k1.g-.5)); diffuseColor.rgb*=(.42+.75*k1.r)*(.62+.7*k2.g)*(.72+.28*crack); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.42,.30),smoothstep(.60,.72,k2.r)*smoothstep(.5,.8,k1.g)*.5);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.055,.03)*(.6+k2.r),smoothstep(.45,-.05,vW.y+(k1.r-.5)*.5)*.8);` });
   [0, 1].forEach((k) => {
     const list = [];
     for (let i = 0; i < 55; i++) {
@@ -219,7 +229,7 @@ function builtThings(scene) {
   const bt = at(A0 - .33, -4), hull = hullMesh('#f3ece0', '#2f8f9b'); hull.position.set(bt[0], ground(...bt) + .12, bt[1]); hull.rotation.set(.0, 1.05, .16, 'YXZ'); hull.scale.setScalar(1);
   hull.traverse((o) => { o.castShadow = o.receiveShadow = true; }); scene.add(hull); spots.boat = hull.position; solid('e', { x: bt[0], y: ground(...bt) + .35, z: bt[1], a: 2.1, b: .6, c: .8, ry: 1.05, step: .2 });
 
-  const mesh = new THREE.Mesh(M.build(), patch(std({ side: THREE.DoubleSide }), { key: 'wood', frag: `diffuseColor.rgb*=.75+.5*texture2D(uNoise,vec2(vW.x+vW.z,vW.y+vW.x-vW.z)*vec2(.9,.6)).g;` }));
+  const mesh = new THREE.Mesh(M.build(), patch(std({ side: THREE.DoubleSide }), { key: 'wood', bump: [.9, .5], frag: `vec3 rn=normalize(vNormal*mat3(viewMatrix)); vec4 k1=tri(vW,rn,.6),k2=tri(vW,rn,3.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.35))),.35)*(.45+.6*k1.r+.45*k2.g); diffuseColor.rgb*=1.-.55*smoothstep(.35,-.1,vW.y+(k1.g-.5)*.4);` }));
   mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
 }
 
@@ -307,10 +317,10 @@ function gulls(scene) {
 }
 
 function distantIslands(scene) {
-  const mat = new THREE.MeshLambertMaterial({ color: '#4c7047' });
+  const mat = patch(new THREE.MeshLambertMaterial({ color: '#ffffff' }), { key: 'far', bump: [.018, 2.2], frag: `vec3 rn=normalize(vNormal*mat3(viewMatrix)); vec4 f1=texture2D(uNoise,vW.xz*.006),f2=texture2D(uNoise,vW.xz*.031); diffuseColor.rgb=mix(vec3(.035,.075,.025),vec3(.10,.15,.05),f2.r*.7+f1.g*.4)*(.55+.8*f2.g); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.23,.19)*(.5+f2.r),smoothstep(.80,.62,rn.y+(f1.r-.5)*.3)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.52,.36),smoothstep(4.,1.,vW.y));` });
   for (const [a, d, w, h] of [[A0 - .75, 1250, 260, 75], [A0 - .57, 1500, 150, 45], [A0 + .95, 1400, 330, 95], [A0 + 2.6, 1300, 300, 60]]) {
-    const g = new THREE.PlaneGeometry(2, 2, 60, 40).rotateX(-Math.PI / 2), P = g.attributes.position;
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z); P.setY(i, sm(1, .1, r) * (.45 + fbm(x * 2.6 + a * 9, z * 2.6, 4) * .8) - .04); }
+    const g = new THREE.PlaneGeometry(2, 2, 120, 90).rotateX(-Math.PI / 2), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z); P.setY(i, sm(1, .1, r) * (.3 + Math.pow(fbm(x * 3.1 + a * 9, z * 3.1, 6), 1.5) * 1.7) - .04); }
     g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); m.scale.set(w, h, w * .6); m.rotation.y = -a + Math.PI / 2; scene.add(m);
   }
 }

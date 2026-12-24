@@ -126,6 +126,7 @@ export const U = {
   uSun: { value: V3(0, 1, 0) }, uSunCol: { value: V3(1, 1, 1) }, uLight: { value: V3(0, 1, 0) },
   uZenith: { value: V3() }, uHorizon: { value: V3() }, uCloud: { value: V3() },
   uNight: { value: 0 }, uDay: { value: 1 }, uFogCol: { value: V3() }, uFogD: { value: .03 }, uUnder: { value: 0 }, uBloom: { value: .1 },
+  uCover: { value: .36 }, uRain: { value: 0 }, uWet: { value: 0 }, uWind: { value: .3 }, uMoon: { value: V3(-.35, .62, .7).normalize() },
 };
 
 // ---- Waves: the same function in JS (for the swimmer) and GLSL (for the sea) ----
@@ -140,8 +141,8 @@ export function waveH(x, z, t) {
     + .12 * Math.sin(t * .55 + .8 * Math.sin(x * .03) + .6 * Math.sin(z * .041 + 1) - .7);
 }
 export const GLSL = /* glsl */`
-uniform float uTime,uNight,uDay,uFogD,uUnder,uBloom; uniform sampler2D uHeight,uNoise;
-uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol;
+uniform float uTime,uNight,uDay,uFogD,uUnder,uBloom,uCover,uRain,uWet,uWind; uniform sampler2D uHeight,uNoise;
+uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol,uMoon;
 vec2 hmap(vec2 p){ return texture2D(uHeight,p/${SIZE}.+.5).rg; }
 float wob(vec2 p){ return .8*sin(p.x*.03)+.6*sin(p.y*.041+1.); }
 float breaker(vec2 p,float s){ return pow(.5+.5*sin(s*.22+uTime*.55+wob(p)),6.); }
@@ -157,6 +158,21 @@ float caustic(vec2 p){
     c+=1.-abs(sin(q.x+f)*cos(q.y*1.1-f)); q=q.yx*1.25+1.7; }
   return min(pow(c/3.,7.)*6.,2.2);
 }
+// Triplanar noise, so stone and wood get grain on every side
+vec3 triW(vec3 n){ vec3 w=pow(abs(n),vec3(4.)); return w/(w.x+w.y+w.z); }
+vec4 tri(vec3 p,vec3 n,float s){ vec3 w=triW(n); return texture2D(uNoise,p.zy*s)*w.x+texture2D(uNoise,p.xz*s)*w.y+texture2D(uNoise,p.xy*s)*w.z; }
+vec3 rough3(vec3 p,vec3 n,float s,float k){ vec3 w=triW(n); vec2 a=texture2D(uNoise,p.zy*s).ba-.5,b=texture2D(uNoise,p.xz*s).ba-.5,c=texture2D(uNoise,p.xy*s).ba-.5;
+  return (vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z)*k; }
+vec3 grassCol(vec2 p){ vec4 a=texture2D(uNoise,p*.021),b=texture2D(uNoise,p*.19); vec3 g=mix(vec3(.075,.130,.026),vec3(.185,.235,.060),b.r*.75+a.g*.35);
+  g*=.72+.55*texture2D(uNoise,p*.07).g;
+  return mix(g,vec3(.25,.215,.09),smoothstep(.50,.78,a.g*.55+b.g*.45)*.65); }
+// Sunlight glowing through a leaf when you look towards the sun
+vec3 through(vec3 c,vec3 p){ vec3 v=normalize(p-cameraPosition); return c*uLight*uDay*(.05+.42*pow(max(dot(v,uSun),0.),3.)); }
+float cloudN(vec2 q,float hi){ vec2 w=uTime*vec2(.0021,.0012)*(.6+uWind);
+  float n=texture2D(uNoise,q*.034+w).r*.58+texture2D(uNoise,q*.091+w*1.7+.3).g*.27;
+  return n+(hi>.5?texture2D(uNoise,q*.27+w*2.6).r*.11+texture2D(uNoise,q*.83+w*4.).g*.05:.08); }
+float cloudT(){ return mix(.64,.26,uCover); }
+float cloudShade(vec2 p){ float t=cloudT(); return 1.-.42*smoothstep(t,t+.2,cloudN(p*.012+uSun.xz*2.,0.))*uDay; }
 vec3 skyColor(vec3 d,float detail){
   float y=max(d.y,0.);
   vec3 c=mix(uHorizon,uZenith,pow(1.-exp(-y*3.4),.8));
@@ -168,13 +184,16 @@ vec3 skyColor(vec3 d,float detail){
     c+=rc*sin(rb*3.1416)*.34*uDay*smoothstep(.55,.25,uSun.y)*smoothstep(.2,.6,uBloom)*smoothstep(0.,.08,d.y); }
   if(d.y>.015){
     vec2 q=d.xz/(d.y+.12);
-    vec2 w=vec2(uTime*.0012,uTime*.0007);
-    float n=texture2D(uNoise,q*.055+w).r*.62+texture2D(uNoise,q*.17+w*1.7).g*.28+texture2D(uNoise,q*.45+w*2.).r*.14*detail;
-    float cl=smoothstep(.54,.80,n)*smoothstep(.015,.2,d.y);
-    c=mix(c,uCloud*(1.12-.4*smoothstep(.62,.95,n))+uSunCol*pow(sd,12.)*.35*uDay,cl*.85);
+    float th=cloudT(), n=cloudN(q,detail), cl=smoothstep(th,th+.17,n)*smoothstep(.015,.16,d.y);
+    // Look a little further towards the sun: thick cloud there means shade here
+    vec2 sq=uSun.xz/(max(uSun.y,0.)+.35)*.55; float block=max(n-th,0.)*.9+max(cloudN(q+sq,0.)-th,0.)*1.5+(detail>.5?max(cloudN(q+sq*2.4,0.)-th,0.)*.8:0.);
+    float lit=exp(-block*4.6);
+    vec3 dark=mix(uCloud*.42+uZenith*.55,uHorizon*.55,.35)*(1.-.35*uRain), bright=uCloud*1.22+uSunCol*(pow(sd,5.)*.35+pow(sd,24.)*.9*exp(-block*7.))*uDay;
+    c=mix(c,mix(dark,bright,lit),cl*(.93-.25*exp(-block*22.)));
+    c=mix(c,uHorizon*1.02,exp(-d.y*16.)*.3);
     c+=(1.-cl)*uSunCol*smoothstep(.99955,.9998,dot(d,uSun))*14.*uDay;
     if(uNight>.01){
-      vec3 md=normalize(vec3(-.35,.62,.7)); float m=dot(d,md);
+      float m=dot(d,uMoon);
       c+=uNight*(1.-cl*.8)*(vec3(.95,.97,1.)*smoothstep(.99935,.9995,m)*1.6+vec3(.12,.18,.3)*pow(max(m,0.),60.));
       vec3 g=floor(d*170.); float h=fract(sin(dot(g,vec3(12.99,78.23,37.72)))*43758.55);
       vec3 f=fract(d*170.)-.5;
@@ -187,18 +206,20 @@ vec3 skyColor(vec3 d,float detail){
 }`;
 
 // Adds world-space tint, caustics, wind sway and custom snippets to a built-in material.
-export function patch(mat, { vert = '', frag = '', normal = '', rough = '', key = '' } = {}) {
+export function patch(mat, { vert = '', frag = '', normal = '', rough = '', key = '', bump, vhead = '', fhead = '', uniforms = {} } = {}) {
+  // bump: [size, strength] of the surface grain
+  if (bump) normal = `{ vec3 wn=normalize(normal*mat3(viewMatrix)); normal=normalize((viewMatrix*vec4(wn+rough3(${bump[2] ? 'vL' : 'vW'},wn,${bump[0].toFixed(3)},${bump[1].toFixed(3)})+rough3(${bump[2] ? 'vL' : 'vW'},wn,${(bump[0] * 4.3).toFixed(3)},${(bump[1] * .7).toFixed(3)}),0.)).xyz); }` + normal;
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, uniforms);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nuniform float uTime,uBloom,uNight; attribute float aSway; varying vec3 vW;`)
+      .replace('#include <common>', `#include <common>\nuniform float uTime,uBloom,uNight,uWind; attribute float aSway; varying vec3 vW,vL;\n${vhead}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           float ph=float(gl_InstanceID)*1.7; vec3 org=instanceMatrix[3].xyz;
         #else
           float ph=0.; vec3 org=vec3(0.);
         #endif
-        ${vert}`)
+        vL=position; ${vert}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);
         #ifdef USE_INSTANCING
@@ -206,19 +227,20 @@ export function patch(mat, { vert = '', frag = '', normal = '', rough = '', key 
         #endif
         vW=(modelMatrix*wp).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vL;\n${GLSL}\n${fhead}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${frag}
+        if(uUnder<.5) diffuseColor.rgb*=cloudShade(vW.xz)*(1.-.28*uWet*step(.1,vW.y));
         if(vW.y<.1){ float dp=max(-vW.y,0.);
           diffuseColor.rgb*=exp(-dp*vec3(.13,.022,.012));
           diffuseColor.rgb*=.86+caustic(vW.xz+vW.y*.35)*.8*smoothstep(0.,.7,dp)*exp(-dp*.09)*uDay; }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`);
   };
-  mat.customProgramCacheKey = () => key + vert.length + '_' + frag.length + '_' + normal.length;
+  const id = key + vert + frag + normal; mat.customProgramCacheKey = () => id;
   return mat;
 }
-export const SWAY = `float sw=sin(uTime*1.1+org.x*.13+org.z*.09)+.45*sin(uTime*2.7+position.x*1.3+position.z+org.x);
+export const SWAY = `float sw=(.55+uWind*1.5)*(sin(uTime*1.1+org.x*.13+org.z*.09)+.45*sin(uTime*2.7+position.x*1.3+position.z+org.x));
   transformed.x+=aSway*sw*.5; transformed.z+=aSway*sw*.25; transformed.y+=aSway*sin(uTime*3.1+position.x*2.+position.z*2.4+org.z)*.12;`;
 
 // Collects triangles with vertex colours into a single geometry.
@@ -241,14 +263,15 @@ export class Mesher {
   tri(a, b, c, color, sway = [0, 0, 0], normal) {
     const n = normal || V3().subVectors(b, a).cross(V3().subVectors(c, a)).normalize();
     [a, b, c].forEach((v, i) => {
-      this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z);
+      const m = Array.isArray(n) ? n[i] : n; this.p.push(v.x, v.y, v.z); this.n.push(m.x, m.y, m.z);
       col.set(Array.isArray(color) ? color[i] : color); this.c.push(col.r, col.g, col.b); this.s.push(sway[i]);
     });
   }
   quad(a, b, c, d, color, sway = [0, 0, 0, 0], normal) {
     const k = Array.isArray(color) ? color : [color, color, color, color];
-    this.tri(a, b, c, [k[0], k[1], k[2]], [sway[0], sway[1], sway[2]], normal);
-    this.tri(a, c, d, [k[0], k[2], k[3]], [sway[0], sway[2], sway[3]], normal);
+    const N = Array.isArray(normal) ? normal : null;
+    this.tri(a, b, c, [k[0], k[1], k[2]], [sway[0], sway[1], sway[2]], N ? [N[0], N[1], N[2]] : normal);
+    this.tri(a, c, d, [k[0], k[2], k[3]], [sway[0], sway[2], sway[3]], N ? [N[0], N[2], N[3]] : normal);
   }
   build() {
     const g = new THREE.BufferGeometry();
