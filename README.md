@@ -19,7 +19,7 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | Shift | Go faster |
 | Space | Jump, or swim up |
 | C | Dive down |
-| E | Enjoy what is in front of you: lie down, soak, swing, pet the cat, build, play music |
+| E | Enjoy what is in front of you: lie down, soak, swing, pet the cat, build, play music, ride the water slide |
 | Q | Share something: sow flowers on land, feed the fish in the sea |
 | F | Full screen |
 | T | Skip ahead in the day: sunrise, midday, golden hour, sunset, starlight |
@@ -27,7 +27,7 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | M | Sound on or off |
 | Esc | Pause, and see what you have found |
 
-Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. There are 37 small things to discover. Starlight at the waterline is worth a visit.
+Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. There are 39 small things to discover. Starlight at the waterline is worth a visit.
 
 ## A happy ecosystem
 
@@ -61,6 +61,7 @@ This bundles `src/` and three.js into `index.html`.
 | `src/sea.js` | Sky, water, underwater light and time of day |
 | `src/reef.js` | Coral, fish, turtles, ray and dolphins |
 | `src/cozy.js` | Lounge hut, hot spring, blossom tree, swing and things to do |
+| `src/slide.js` | The slide tower, its tunnel and flume, and the path you ride |
 | `src/life.js` | The ecosystem: flowers, butterflies, bunnies, whale and friends |
 | `src/grass.js` | The meadow |
 | `src/weather.js` | Clouds, rain, wind and mist |

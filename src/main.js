@@ -14,6 +14,7 @@ import { buildWeather } from './weather.js';
 import { buildLife } from './life.js';
 import { buildSea } from './sea.js';
 import { buildReef } from './reef.js';
+import { buildSlide } from './slide.js';
 import { makeAudio } from './audio.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('canvas'), body = document.body;
@@ -26,27 +27,29 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef(scene), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio();
+const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef(scene), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
 const lens = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uT: U.uTime, uU: U.uUnder, uM: { value: 0 }, uA: { value: 1 } }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uT,uU,uM,uA; void main(){
-    /* Diving mask: one wide lens with a nose pocket, measured in screen-height units */
-    vec2 m=(vUv-.5)*vec2(uA,1.); float hw=min(.44*uA,.8), x=m.x/hw, nose=.15*exp(-x*x*10.)*step(m.y,0.);
+  uniforms: { tDiffuse: { value: null }, uT: U.uTime, uU: U.uUnder, uM: { value: 0 }, uS: { value: 1 }, uA: { value: 1 } }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uT,uU,uM,uS,uA; void main(){
+    /* Diving mask: one wide lens with a nose pocket, in screen-height units. uS slides it up onto the forehead (1 = off) */
+    float off=uS*1.5, sc=1.+.18*uS; vec2 m=(vUv-.5)*vec2(uA,1.); m.y-=off; m/=sc;
+    float hw=min(.44*uA,.8), x=m.x/hw, nose=.15*exp(-x*x*10.)*step(m.y,0.);
     float yy=m.y<0.?m.y/(.44-nose):m.y/.41, d=pow(pow(abs(x),4.)+pow(abs(yy),4.),.25);
-    vec2 u=.5+(vUv-.5)*(1.-uM*(.06-.05*d*d)); /* the glass magnifies a little, and bends towards its rim */
+    float dOut=pow(pow(abs(x),4.)+pow(abs(m.y/.44),4.),.25), body=uM*(1.-smoothstep(1.5,1.85,dOut)); /* the outer edge of the mask, seen as it slides */
+    vec2 c0=vec2(.5,.5+off), u=c0+(vUv-c0)*(1.-uM*(1.-smoothstep(.95,1.,d))*(.06-.05*d*d)); /* the glass magnifies a little, and bends towards its rim */
     u+=uU*.0022*vec2(sin(u.y*17.+uT*1.3),cos(u.x*15.+uT*1.1)); vec4 c=texture2D(tDiffuse,u);
     c.rgb=.18*pow(max(c.rgb,0.)/.18,vec3(1.32)); c.rgb=max(mix(vec3(dot(c.rgb,vec3(.2126,.7152,.0722))),c.rgb,1.2),0.);
-    vec2 q=vUv-.5; c.rgb*=1.-dot(q,q)*(.38+.35*uU*(1.-uM));
-    if(uM>.001){
+    vec2 q=vUv-.5; c.rgb*=1.-dot(q,q)*(.38+.35*uU*(1.-uM*(1.-uS)));
+    if(body>.001){
       c.rgb*=1.-.4*uM*exp(-pow((d-.955)/.014,2.)); /* the lip where glass meets frame */
       c.rgb+=uM*.045*vec3(.8,.95,1.)*smoothstep(.78,.95,d)*smoothstep(1.,.95,d)*smoothstep(0.,.35,m.y-.25*m.x); /* a glint along the top */
-      float e=smoothstep(.955,1.,d);
+      float e=smoothstep(.955,1.,d)*body;
       if(e>0.){ vec3 b=vec3(0.); for(int i=0;i<10;i++){ float a=float(i)*.628; b+=texture2D(tDiffuse,vUv+vec2(cos(a)/uA,sin(a))*.05).rgb; } b*=.1;
         vec3 skirt=b*vec3(.3,.46,.52)*.13, frame=vec3(.004,.007,.01); /* clear silicone lets a little light through, far too close to focus on */
-        c.rgb=mix(c.rgb,mix(skirt,frame,smoothstep(1.,1.12,d)),e*uM); }
+        c.rgb=mix(c.rgb,mix(skirt,frame,smoothstep(1.,1.12,d)*(1.-smoothstep(1.35,1.7,dOut))),e); }
     }
     c.rgb*=1.+(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)*.018; gl_FragColor=c; }`,
 });
@@ -58,7 +61,7 @@ function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; l
 // ---- Player ---------------------------------------------------------------
 const [sx, sz] = at(A0, -8.5), P = { pos: V3(sx, ground(sx, sz) + 1.65, sz), vel: V3(), yaw: Math.PI + .12, pitch: -.03, mode: 'walk', bob: 0, seat: null, from: V3(), sit: 0 };
 addEventListener('resize', resize); resize();
-const K = {}, joy = { x: 0, y: 0 }; let playing = false, started = false, t = 20, breath = 3, stepD = 0, left = false, wasUnder = false, tour = 0;
+const K = {}, joy = { x: 0, y: 0 }; let playing = false, started = false, t = 20, breath = 3, stepD = 0, left = false, wasUnder = false, tour = 0, maskOn = false, maskT = 0;
 const EYE = 1.65, fwd = V3(), right = V3(), want = V3(), wash = V3(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function floorAt(x, z, y) {
@@ -67,6 +70,7 @@ function floorAt(x, z, y) {
 function move(dt) {
   const mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + joy.x, mz = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + joy.y, fast = K.ShiftLeft || K.ShiftRight;
   const p = P.pos, v = P.vel;
+  if (P.ride) return ride(dt);
   if (P.seat) {
     if (P.sit > .6 && (Math.abs(mx) + Math.abs(mz) > .3 || K.Space)) { const e = P.seat.exit; P.seat = null; K.Space = false; p.set(e.x, floorAt(e.x, e.z, e.y + EYE + .9) + EYE, e.z); P.mode = 'walk'; }
     else { P.sit = Math.min(1, P.sit + dt / 1.1); const k = P.sit * P.sit * (3 - 2 * P.sit); want.copy(P.seat.at()); want.x += Math.sin(t * .8) * P.seat.sway; want.y += Math.abs(Math.cos(t * .8)) * P.seat.sway * .17; p.lerpVectors(P.from, want, k); return; }
@@ -101,6 +105,25 @@ function move(dt) {
   const R = Math.hypot(p.x, p.z), far = R - 245; if (far > 0) { p.x -= p.x / R * far * dt * 1.5; p.z -= p.z / R * far * dt * 1.5; } // a gentle current home
 }
 
+// ---- The water slide: gravity and friction set your speed, the bends carry you up the outer wall
+const rideP = V3(), rideD = V3(), rideL = V3();
+function ride(dt) {
+  const r = P.ride, p = P.pos; let f = slide.frame(r.s);
+  r.v = Math.max(1.2, r.v + dt * (slide.G * -f.T.y - slide.DRAG * r.v * r.v - slide.ROLL)); r.s += r.v * dt; r.t += dt;
+  if (r.s >= slide.len) { // out of the end and into the sea
+    f = slide.frame(slide.len); P.ride = null; P.mode = 'air'; P.vel.copy(f.T).multiplyScalar(r.v); P.vel.y += 1.4; audio.slide(0); find('The water slide');
+    setTimeout(() => say(['Down, round and round, and into the warm sea. Again?', 'Whoosh. The stairs are waiting, if you like.', 'That was the fastest you have moved all day. Lovely.'][Math.floor(Math.random() * 3)], 4.5), 1200); return;
+  }
+  f = slide.frame(r.s);
+  rideD.copy(f.U).multiplyScalar(-slide.G).addScaledVector(f.R, -r.v * r.v * f.k).normalize(); r.d.lerp(rideD, 1 - Math.exp(-dt * 5)).normalize();
+  r.o += ((f.open ? 1 : 0) - r.o) * (1 - Math.exp(-dt * 3)); rideP.copy(f.c).addScaledVector(r.d, .16 - .55 * r.o); /* sit up to look over the open flume */ const k = Math.min(1, r.t / .7); p.lerpVectors(r.from, rideP, k * k * (3 - 2 * k));
+  r.roll = -Math.atan2(-r.d.dot(f.R), -r.d.dot(f.U)) * .6; audio.slide(clamp(r.v / 8) * (f.open ? .75 : 1));
+  rideL.copy(slide.frame(r.s + 2.2).c).sub(rideP).normalize(); // look ahead down the tube; the mouse can glance around, and it drifts back
+  const yaw = Math.atan2(-rideL.x, -rideL.z), pitch = Math.asin(clamp(rideL.y, -1, 1)) - .04;
+  r.oy = clamp((r.oy + P.yaw - r.ly) * Math.exp(-dt * 1.2), -1.3, 1.3); r.op = clamp((r.op + P.pitch - r.lp) * Math.exp(-dt * 1.2), -.8, .8);
+  P.yaw = r.ly = yaw + r.oy; P.pitch = r.lp = pitch + r.op;
+}
+
 // ---- Little discoveries ----------------------------------------------------
 const seen = (a, k) => fwd.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(want.copy(a).sub(P.pos).normalize()) > k;
 const near = (a, r) => a && P.pos.distanceTo(a) < r, isU = () => U.uUnder.value > .5;
@@ -129,11 +152,13 @@ const FINDS = [
   ['Rain on the thatch', () => U.uRain.value > .4 && !!P.seat && sky.sheltered(P.pos), 'Rain on the thatch, and nowhere you need to be.'],
   ['Morning mist', () => U.uMist.value > .6 && !isU() && U.uSun.value.y < .45, 'Mist, lying on the water like a blanket.'],
   ['Bodysurfing', () => P.surf > .5, 'The wave carried you all the way in. Again?'],
+  ['The slide tower', () => slide.onTop(P.pos), 'The top of the slide tower. Sit down at the gap when you are ready.'],
+  ['The water slide', () => false],
   ['A message in a bottle', () => near(spots.bottle, 2.6), '“Nothing to do today. Again tomorrow, hopefully.”'],
   ['The lookout', () => Math.hypot(P.pos.x, P.pos.z - 3) < 4, 'The top of the island. Sit a while.'],
   ['Clownfish at home', () => isU() && spots.anemones.slice(0, 22).some((a) => near(a, 2.6)), 'Clownfish, tucked into their anemone.'],
   ['A sea turtle', () => isU() && spots.turtles.some((a) => near(a, 7)), 'A sea turtle, in no hurry at all.'],
-  ['An eagle ray', () => isU() && near(spots.ray, 9), 'An eagle ray, flying.'],
+  ['An eagle ray', () => isU() && spots.rays.some((r) => near(r, 9)), 'An eagle ray, flying.'],
   ['The stone arch', () => isU() && near(spots.arch, 4), 'An arch, just wide enough to swim through.'],
   ['The little wreck', () => isU() && near(spots.wreck, 7), 'An old boat. The fish live here now.'],
   ['The chest', () => isU() && near(spots.chest, 2.6), 'Gold. You can leave it; it is holiday.'],
@@ -150,19 +175,20 @@ let offer = null, offerText = null, giftT = 0;
 const inDeep = () => P.mode === 'swim';
 const things = [...cozy.things,
   { label: 'Climb onto the jetty', get pos() { return ladder; }, r: 2.1, wet: true, act: () => { P.pos.set(jetty.ex - jetty.ux * .7, jetty.y + EYE, jetty.ez - jetty.uz * .7); P.vel.set(0, 0, 0); P.mode = 'walk'; audio.splash(.4); } },
+  { label: 'Ride the water slide', get pos() { return slide.entry; }, r: 1.8, act: (x) => { P.ride = { s: 0, v: 2.4, t: 0, o: 1, from: P.pos.clone(), d: V3(0, -1, 0), oy: 0, op: 0, ly: P.yaw, lp: P.pitch, roll: 0 }; P.mode = 'ride'; P.vel.set(0, 0, 0); x.say('Sit down, hold the bar, and let go.', 3); } },
   { label: 'Pet the bunny', get pos() { return bunny(); }, r: 1.9, act: (x) => { const b = bunny(); life.hearts(b, 6); audio.note(6); x.say(['So soft.', 'Its nose goes very fast.', 'It has decided you are a friend.'][Math.floor(Math.random() * 3)], 3); } }];
 const ladder = V3(jetty.ex + jetty.ux * .4, 0, jetty.ez + jetty.uz * .4), bunnyP = V3();
 const bunny = () => { let d = 1.9, r = null; for (const b of spots.bunnies) { const q = Math.hypot(b.x - P.pos.x, b.z - P.pos.z); if (b.on > .8 && q < d) { d = q; r = bunnyP.set(b.x, b.y + .3, b.z); } } return r; };
 const label = (o) => (typeof o.label === 'function' ? o.label() : o.label);
 function findOffer() {
   let best = null, bd = 1e9; const p = P.pos;
-  for (const o of things) { const a = o.pos; if (!a || (P.seat && !o.seated) || !!o.wet !== inDeep() || !label(o)) continue; const h = Math.hypot(a.x - p.x, a.z - p.z); if (h > o.r || Math.abs(a.y - p.y) > 2.6) continue; const d = h / o.r + (seen(a, .5) ? 0 : .6); if (d < bd) { bd = d; best = o; } }
+  if (!P.ride) for (const o of things) { const a = o.pos; if (!a || (P.seat && !o.seated) || !!o.wet !== inDeep() || !label(o)) continue; const h = Math.hypot(a.x - p.x, a.z - p.z); if (h > o.r || Math.abs(a.y - p.y) > 2.6) continue; const d = h / o.r + (seen(a, .5) ? 0 : .6); if (d < bd) { bd = d; best = o; } }
   offer = best; const s = playing ? (best ? label(best) : P.seat && P.sit === 1 ? '-' : '') : ''; if (s === offerText) return; offerText = s;
   $('#hint').classList.toggle('on', !!s); body.classList.toggle('canact', !!best && !!s); if (s === '-') $('#hint').innerHTML = '<b>W A S D</b> to get up'; else if (s) { $('#hint').innerHTML = '<b>E</b> '; $('#hint').append(s); $('#be').textContent = s; }
 }
 const find = (n) => { if (!found.has(n)) { found.add(n); setTimeout(() => audio.chime(), 500); store(); } };
 function gift() {
-  if (giftT > 0 || P.seat) return; giftT = .9; fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+  if (giftT > 0 || P.seat || P.ride) return; giftT = .9; fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
   if (inDeep()) { life.feed(want.copy(P.pos).addScaledVector(fwd, 2.2).clone()); audio.munch(); say('Crumbs for everyone. Something is growing on the seabed, too.', 3.5); }
   else if (life.seed(P.pos, P.yaw)) { audio.sow(); say('A handful of seeds.', 2); } else say('Try a drier patch for the seeds, or swim out and feed the fish.', 3);
 }
@@ -214,9 +240,11 @@ function frame(now) {
 function step(dt) {
   if (playing) move(dt); else if (!started) { tour += dt; P.yaw = Math.PI + .12 + Math.sin(tour * .09) * .28; }
   const p = P.pos, W = waveH(p.x, p.z, t), under = p.y < W - .02;
-  lens.uniforms.uM.value += ((under ? 1 : 0) - lens.uniforms.uM.value) * Math.min(1, dt * 7); // the mask settles on as you go under
+  // The mask slides down off your forehead as you go under, stays on while you swim, and comes off once you walk out
+  if (under) maskOn = true; else if (P.seat || (P.mode === 'walk' && W - floorAt(p.x, p.z, p.y) < .7)) maskOn = false;
+  maskT = clamp(maskT + (maskOn ? dt / .6 : -dt / .75)); lens.uniforms.uS.value = (1 - maskT) ** 3; lens.uniforms.uM.value = maskT > 0 ? 1 : 0;
   cam.position.copy(p); if (P.mode === 'walk' && !calm && !P.seat) cam.position.y += Math.sin(P.bob * 4.2) * .022;
-  cam.rotation.set(P.pitch, P.yaw, P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? Math.sin(t * .8) * P.seat.sway * .2 : 0);
+  cam.rotation.set(P.pitch, P.yaw, P.ride ? P.ride.roll : P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? Math.sin(t * .8) * P.seat.sway * .2 : 0);
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
@@ -233,4 +261,4 @@ function step(dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { slide, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };

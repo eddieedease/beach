@@ -4,6 +4,7 @@ import { tube, A0, U, V3, Mesher, patch, SWAY, scatter, smoothSphere, lumpy, gro
 import { hullMesh, spots } from './land.js';
 import { solid, movers } from './collide.js';
 
+const HUBS = []; // centres of the reef patches, so fish can live over them
 const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
 function corals(scene) {
@@ -39,7 +40,8 @@ function corals(scene) {
   for (let i = 0; i < 12; i++) { const x = rnd(-.3, .3), z = rnd(-.3, .3), h = rnd(.4, 1), a = rnd(6.28), s = V3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(.018); for (let j = 0; j < 5; j++) { const u = j / 5, v = (j + 1) / 5, A = V3(x + u * u * .1, u * h, z), B = V3(x + v * v * .1, v * h, z), k = 1 - v * .7, l = 1 - u * .7; const f = V3(-s.z, 0, s.x).multiplyScalar(.7); for (const q of [-1, 1]) sg.quad(A.clone().addScaledVector(f, l), A.clone().addScaledVector(s, q * l), B.clone().addScaledVector(s, q * k), B.clone().addScaledVector(f, k), [mixc('#33592a', '#7fa64c', u), mixc('#47763a', '#a0c266', u), mixc('#47763a', '#a0c266', v), mixc('#33592a', '#7fa64c', v)], [u * u * .3, u * u * .3, v * v * .3, v * v * .3], V3(s.x * q * 30, 1, s.z * q * 30).normalize()); /* folded, so it never vanishes edge-on */ } }
 
   const place = (n, s0, s1, sc, cols, o = {}) => {
-    const out = [], hubs = Array.from({ length: Math.ceil(n / 9) }, () => [A0 + rnd(-.62, .62), rnd(s0, Math.min(s1, 105))]);
+    n = Math.round(n * 3.2); // reef patches all the way round the island; the bay in front of the beach stays the richest
+    const out = [], hubs = Array.from({ length: Math.ceil(n / 9) }, () => [rnd() < .35 ? A0 + rnd(-.62, .62) : rnd(6.283), rnd(s0, Math.min(s1, 105))]); HUBS.push(...hubs);
     for (let i = 0; i < n * 14 && out.length < n; i++) {
       const h = pick(hubs), c = at(...h), r = Math.sqrt(rnd()) * 9, a = rnd(6.283), x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r, y = ground(x, z);
       if (y > (o.top ?? -1.6) || shore(x, z) < s0 - 8) continue;
@@ -106,11 +108,12 @@ function fish(scene) {
   const mk = (sp, n) => { const m = new THREE.InstancedMesh(fishGeo(sp.fish), patch(lam({ side: THREE.DoubleSide, emissive: '#fff', emissiveIntensity: .0 }), { key: 'fish', vert, frag: `diffuseColor.rgb*=1.15*(.82+.3*texture2D(uNoise,vL.xy*vec2(3.,4.)).g); { vec3 v=normalize(cameraPosition-vW),fn=normalize(vNormal*mat3(viewMatrix)); totalEmissiveRadiance+=uLight*.12*uDay*pow(max(dot(fn,normalize(v+uSun)),0.),24.)*exp(min(vW.y,0.)*.08); }` }), n); m.frustumCulled = false; scene.add(m); return m; };
   for (const sp of SPECIES) {
     const schools = [];
-    for (let q = 0; q < sp.k; q++) {
-      const a = q === 0 ? A0 + rnd(-.3, .36) : A0 + rnd(-.6, .6), s = q === 0 ? rnd(38, 60) : rnd(38, 100), [x, z] = at(a, s);
+    const far = HUBS.filter((h) => Math.abs(Math.atan2(Math.sin(h[0] - A0), Math.cos(h[0] - A0))) > .7 && h[1] > 40);
+    for (let q = 0; q < sp.k + (sp.ball ? 2 : 5); q++) { // and more schools over the reef patches all round the island
+      const h = q >= sp.k && pick(far), a = q === 0 ? A0 + rnd(-.3, .36) : h ? h[0] : A0 + rnd(-.6, .6), s = q === 0 ? rnd(38, 60) : h ? h[1] : rnd(38, 100), [x, z] = at(a, s);
       schools.push({ hx: x, hz: z, c: V3(x, ground(x, z) + 1.4, z), p: rnd(100), f: Array.from({ length: sp.n }, () => { const o = V3(rnd(-1, 1), rnd(-.5, .5), rnd(-1, 1)); if (sp.ball) o.normalize().multiplyScalar(rnd(.55, 1)); o.multiplyScalar(sp.spread); return { o, p: V3(x, ground(x, z) + 1.4, z).add(o), v: V3(rnd(-1, 1), 0, rnd(-1, 1)), s: sp.L * rnd(.75, 1.25), w: rnd(6.28) }; }) });
     }
-    groups.push({ sp, schools, mesh: mk(sp, sp.n * sp.k) });
+    groups.push({ sp, schools, mesh: mk(sp, sp.n * schools.length) });
   }
   // Clownfish stay close to their anemone
   const homes = spots.anemones.slice(0, 22), cs = { L: .13, fish: { H: .22, W: .14, fork: 0, tail: '#ff8a1f', fin: '#ff7a14', paint: (u) => (u > .2 && u < .33) || (u > .5 && u < .63) || (u > .88 && u < .97) ? '#fff' : '#ff6a10' } };
@@ -155,13 +158,13 @@ function bigOnes(scene) {
     for (const [x, z, l, w, q] of [[.34, .3, .62, .17, 1], [.34, -.3, .62, .17, -1], [-.42, .24, .28, .13, 1], [-.42, -.24, .28, .13, -1]]) { const m = new Mesher(); m.add(sph, { pos: [-l * .28, 0, q * l * .42], rot: [0, q * .6, 0], scale: [w * .8, .025, l * .55], color: (o) => Math.sin(o.x * 9) * Math.sin(o.z * 11) > .3 ? '#5d6b35' : '#a3a56c' }); const f = new THREE.Mesh(m.build(), mat); f.position.set(x, -.03, z); f.userData = { q, front: l > .5 }; g.add(f); fl.push(f); }
     g.scale.setScalar(1.15); scene.add(g); return { g, fl };
   };
-  const T = [{ ...mk(), a: A0 + .02, s: 52, r: 15, w: .05, p: 0 }, { ...mk(), a: A0 - .5, s: 74, r: 20, w: -.04, p: 2 }]; spots.turtles = T.map((t) => t.g.position); for (const p of spots.turtles) movers.push({ p, r: .62 });
+  const T = [{ ...mk(), a: A0 + .02, s: 52, r: 15, w: .05, p: 0 }, { ...mk(), a: A0 - .5, s: 74, r: 20, w: -.04, p: 2 }, { ...mk(), a: A0 + 2.1, s: 64, r: 18, w: .045, p: 4 }, { ...mk(), a: A0 - 2.4, s: 70, r: 16, w: -.05, p: 5 }, { ...mk(), a: A0 + 3.3, s: 58, r: 14, w: .04, p: 6 }]; spots.turtles = T.map((t) => t.g.position); for (const p of spots.turtles) movers.push({ p, r: .62 });
   // Eagle ray
   const R = new Mesher(), n = 26, w = (z) => .75 * Math.pow(1 - Math.abs(z), .75) + .02, hh = (x, z) => .13 * Math.pow(Math.max(0, 1 - Math.abs(z) * 1.6), 1.4) * Math.sqrt(Math.max(0, 1 - x * x));
   const P = (i, j, q) => { const z = i / n * 2 - 1, x = j / 8 * 2 - 1; return V3(x * w(z) * .62 - Math.abs(z) * .28, hh(x, z) * q + .004 * q, z * 1.15); };
   for (const q of [1, -.6]) for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const c = q < 0 ? '#e9f0f2' : (Math.sin(i * 5.3 + j * 3.1) * Math.sin(j * 4.7 + i) > .62 ? '#cfe3ea' : '#2b4152'), a = P(i, j, q), z2 = (v) => Math.pow(Math.abs(v.z) / 1.15, 1.6); const Q = [a, P(i, j + 1, q), P(i + 1, j + 1, q), P(i + 1, j, q)]; R.quad(...Q, c, Q.map(z2), V3(0, q, 0).normalize()); }
   R.add(new THREE.SphereGeometry(1, 14, 10), { pos: [.5, .03, 0], scale: [.2, .09, .13], color: '#34495a' }); R.add(new THREE.CylinderGeometry(.006, .022, 1.9, 6), { pos: [-1.35, .02, 0], rot: [0, 0, 1.5708], color: '#22323f' });
-  const ray = new THREE.Mesh(R.build(), patch(lam({ side: THREE.DoubleSide }), { key: 'ray', vert: `transformed.y+=aSway*sin(uTime*1.7-abs(position.z)*1.1)*.5; transformed.x-=aSway*cos(uTime*1.7)*.08;` })); ray.scale.setScalar(1.35); scene.add(ray); spots.ray = ray.position;
+  const ray = new THREE.Mesh(R.build(), patch(lam({ side: THREE.DoubleSide }), { key: 'ray', vert: `transformed.y+=aSway*sin(uTime*1.7-abs(position.z)*1.1)*.5; transformed.x-=aSway*cos(uTime*1.7)*.08;` })); ray.scale.setScalar(1.35); const ray2 = ray.clone(); ray2.scale.setScalar(1.15); scene.add(ray, ray2); spots.rays = [ray.position, ray2.position];
   // Dolphins, passing by now and then
   const D = new Mesher(), S = 18, prof = (u) => .17 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u * .96 + .02), .72)), .8) + .012, sp = new THREE.SphereGeometry(1, 10, 8);
   const DP = (i, j) => { const u = i / S, a = j / 12 * 6.283, r = prof(u); return V3(1 - u * 2, Math.sin(a) * r, Math.cos(a) * r * .9); };
@@ -173,7 +176,7 @@ function bigOnes(scene) {
   const path = (o, t, h) => { const [cx, cz] = at(o.a, o.s), q = t * o.w + o.p, x = cx + Math.cos(q) * o.r, z = cz + Math.sin(q * 1) * o.r * .75; return V3(x, Math.min(-1, Math.max(ground(x, z) + .9, lerp(ground(x, z), 0, h + .16 * Math.sin(q * 2.3)))), z); };
   return { update(dt, t) {
     for (const u of T) { prev.copy(path(u, t - .3, .5)); const p = path(u, t, .5); u.g.position.copy(p); head(u.g, p); const k = Math.sin(t * 1.5 + u.p); u.fl.forEach((f) => { const { q, front } = f.userData; f.rotation.set(-q * (front ? k * .62 : Math.sin(t * 1.5 + 1) * .2), front ? q * Math.cos(t * 1.5 + u.p) * .28 : 0, 0); }); }
-    const o = { a: A0 + .3, s: 78, r: 27, w: -.075, p: 1 }; prev.copy(path(o, t - .3, .42)); const p = path(o, t, .42); ray.position.copy(p); head(ray, p, dt, -.18);
+    for (const [m, o] of [[ray, { a: A0 + .3, s: 78, r: 27, w: -.075, p: 1 }], [ray2, { a: A0 + 2.9, s: 72, r: 24, w: .07, p: 3 }]]) { prev.copy(path(o, t - .3, .42)); const p = path(o, t, .42); m.position.copy(p); head(m, p, dt, -.18); }
     const cyc = 75, c = (t + 45) % cyc, on = c < 30 && U.uUnder.value < .5; // travel across the bay, leaping
     dol.forEach((d, i) => { d.visible = on; if (!on) { d.position.y = -50; return; } const pos = (c) => { const [bx, bz] = at(A0, 118 + i * 5), u = c * 4.2 - 62 - i * 3.2; const q = ((c + i * .55) % 3.6) / 3.6, y = Math.sin(q * 6.283); return V3(bx + u, y * (y > 0 ? 1.5 : 1.2) - .15, bz); }; prev.copy(pos(c - .05)); const p = pos(c); d.position.copy(p); head(d, p); d.scale.setScalar(1.15); });
   } };

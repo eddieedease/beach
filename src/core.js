@@ -60,6 +60,9 @@ function mainland(x, z) {
 const place = (a, s) => { const [x, z] = at(a, s); return { a, x, z }; };
 export const ISLE = { ...place(A0 - .85, 62), r: 19 }, SPRING = place(A0 + .58, -34), HUT = place(A0 + .36, -13);
 SPRING.y = mainland(SPRING.x, SPRING.z);
+// The water slide on the east beach. Local x points out to sea, z along the shore; run: where the open flume goes after the tower
+export const SLIDE = { ...place(A0 + 1.25, -9), run: [[0, -5.2], [6, -6.6], [11, -3.4], [15, 2.4], [20, 5.2], [26, 1.2], [31, -1.4], [35.5, -1.8]] };
+SLIDE.w = (x, z) => { const c = Math.cos(SLIDE.a), s = Math.sin(SLIDE.a); return [SLIDE.x + c * x - s * z, SLIDE.z + s * x + c * z]; };
 const isleD = (x, z) => { const dx = x - ISLE.x, dz = z - ISLE.z, q = Math.atan2(dz, dx); return Math.hypot(dx, dz) - ISLE.r * (1 + .07 * Math.sin(3 * q + 1) + .04 * Math.sin(5 * q)); };
 const B0 = at(ISLE.a, -1), BX = ISLE.x - B0[0], BZ = ISLE.z - B0[1], BL = Math.hypot(BX, BZ);
 function heightFn(x, z) {

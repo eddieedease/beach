@@ -1,7 +1,7 @@
 // Terrain, palms, plants, rocks, jetty, camp and the small things to find on land.
 import * as THREE from 'three';
 import { solid } from './collide.js';
-import { tube, wing, N, texel, ISLE, SPRING, HUT, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
+import { tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
 
 export const spots = {};
 const std = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -94,7 +94,8 @@ function palmVariant(k, low) {
 }
 
 // Places that should stay open: beach, camp, jetty, hut, spring and its view, turtle nest
-const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 0), 6], [HUT.x, HUT.z, 6.5], [...at(HUT.a, -5), 5], [SPRING.x, SPRING.z, 6.5], [...at(SPRING.a, -24), 5], [...at(SPRING.a, -16), 5], [...at(A0 - .5, -7), 4]];
+const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 0), 6], [HUT.x, HUT.z, 6.5], [...at(HUT.a, -5), 5], [SPRING.x, SPRING.z, 6.5], [...at(SPRING.a, -24), 5], [...at(SPRING.a, -16), 5], [...at(A0 - .5, -7), 4],
+  [SLIDE.x, SLIDE.z, 8.5], ...SLIDE.run.map(([x, z]) => [...SLIDE.w(x, z), 3.5])]; // the slide tower and the ground under its flume
 export const crowded = (x, z, pad = 0) => CLEAR.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + pad);
 function plants(scene) {
   const leafMat = patch(std({ side: THREE.DoubleSide }), { vert: SWAY, key: 'leaf', frag: `float leaf=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r); vec4 lk=texture2D(uNoise,vec2(vL.x+vL.z,vL.y*2.4)*1.3);

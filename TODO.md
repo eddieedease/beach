@@ -8,6 +8,9 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] Diving mask when you go underwater: a dark frame, nose pocket, slight magnification and a glint on the glass
 - [x] Lookout bench on the hilltop stands on the ground, and posts hold up its backrest
 - [x] Underwater shimmer in the lens now moves (it was frozen before)
+- [x] The mask slides down off your forehead as you go under, stays on while you swim, and slides off when you walk out
+- [x] **Water slide tower** on the east beach: spiral stairs to a thatched deck, a translucent tunnel that winds round the tower, then a banked open flume over the beach and out to sea. Speed comes from gravity and friction (about 14 seconds, up to about 29 km/h), you ride up the wall in the bends, water streams down the bottom, and you splash into deep water. Two new discoveries: the slide tower and the water slide.
+- [x] **Sea life all round the island**: reef patches, fish schools (over the reefs), turtles, a second eagle ray and jellyfish now live all round, not only in front of the beach and jetty. The main bay stays the richest.
 
 ## Next up
 
@@ -19,7 +22,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### On the island
 
-- [ ] ★ **Water slide tower** — a wooden tower with stairs to climb and an enclosed tube that spirals and curves down the hillside, ending with a splash in the lagoon. Ride it with E.
 - [ ] ★ **Waterfall and jungle pool** — a stream comes off the hill into a pool with ferns. You can stand behind the falling water, and the stream winds down to the beach.
 - [ ] ★ **Tide pools** — rock pools on a rocky point. Crouch to look closer: starfish, hermit crabs, anemones that close when you come near, tiny fish.
 - [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, a slow old tortoise, hummingbirds at the flowers, herons fishing in the shallows, pelicans diving, frogs singing by the pool at night.
@@ -57,4 +59,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 - [ ] Touch controls on phones and tablets have not been properly tested
 - [ ] The diving mask may look too narrow on tall phone screens (portrait); check it when we test touch
-- [ ] This machine has Node 16 and npm 7. The build works, but the README asks for Node 18 or newer, and `npm install` rewrites `package-lock.json` (revert it, don't commit it)
+- [ ] Check the frame rate on a modest laptop now that the reef is about three times bigger (the game lowers quality by itself if needed)
+- [ ] The slide on touch screens: E is the "Ride the water slide" button, but this is untested
+- [ ] Build with Node 18 or newer (on this machine: Node 22 via nvm)
