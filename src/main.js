@@ -31,14 +31,29 @@ const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
 const lens = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uT: U.uTime, uU: U.uUnder }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uT,uU; void main(){ vec2 u=vUv; u+=uU*.0022*vec2(sin(u.y*17.+uT*1.3),cos(u.x*15.+uT*1.1)); vec4 c=texture2D(tDiffuse,u);
+  uniforms: { tDiffuse: { value: null }, uT: U.uTime, uU: U.uUnder, uM: { value: 0 }, uA: { value: 1 } }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uT,uU,uM,uA; void main(){
+    /* Diving mask: one wide lens with a nose pocket, measured in screen-height units */
+    vec2 m=(vUv-.5)*vec2(uA,1.); float hw=min(.44*uA,.8), x=m.x/hw, nose=.15*exp(-x*x*10.)*step(m.y,0.);
+    float yy=m.y<0.?m.y/(.44-nose):m.y/.41, d=pow(pow(abs(x),4.)+pow(abs(yy),4.),.25);
+    vec2 u=.5+(vUv-.5)*(1.-uM*(.06-.05*d*d)); /* the glass magnifies a little, and bends towards its rim */
+    u+=uU*.0022*vec2(sin(u.y*17.+uT*1.3),cos(u.x*15.+uT*1.1)); vec4 c=texture2D(tDiffuse,u);
     c.rgb=.18*pow(max(c.rgb,0.)/.18,vec3(1.32)); c.rgb=max(mix(vec3(dot(c.rgb,vec3(.2126,.7152,.0722))),c.rgb,1.2),0.);
-    vec2 q=vUv-.5; c.rgb*=1.-dot(q,q)*(.38+.35*uU); c.rgb*=1.+(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)*.018; gl_FragColor=c; }`,
+    vec2 q=vUv-.5; c.rgb*=1.-dot(q,q)*(.38+.35*uU*(1.-uM));
+    if(uM>.001){
+      c.rgb*=1.-.4*uM*exp(-pow((d-.955)/.014,2.)); /* the lip where glass meets frame */
+      c.rgb+=uM*.045*vec3(.8,.95,1.)*smoothstep(.78,.95,d)*smoothstep(1.,.95,d)*smoothstep(0.,.35,m.y-.25*m.x); /* a glint along the top */
+      float e=smoothstep(.955,1.,d);
+      if(e>0.){ vec3 b=vec3(0.); for(int i=0;i<10;i++){ float a=float(i)*.628; b+=texture2D(tDiffuse,vUv+vec2(cos(a)/uA,sin(a))*.05).rgb; } b*=.1;
+        vec3 skirt=b*vec3(.3,.46,.52)*.13, frame=vec3(.004,.007,.01); /* clear silicone lets a little light through, far too close to focus on */
+        c.rgb=mix(c.rgb,mix(skirt,frame,smoothstep(1.,1.12,d)),e*uM); }
+    }
+    c.rgb*=1.+(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)*.018; gl_FragColor=c; }`,
 });
+Object.assign(lens.uniforms, { uT: U.uTime, uU: U.uUnder }); // ShaderPass copies its uniforms; share the live ones so the water shimmer moves
 composer.addPass(new RenderPass(scene, cam)); composer.addPass(ao); composer.addPass(bloom); composer.addPass(lens); composer.addPass(new OutputPass());
 let quality = Math.min(devicePixelRatio, 2), baseFov = 68;
-function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; baseFov = w < h ? 80 : 68; cam.fov = P.seat?.fov || baseFov; cam.updateProjectionMatrix(); renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(1); composer.setSize(Math.floor(w * quality), Math.floor(h * quality)); } // whole pixels only
+function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; lens.uniforms.uA.value = w / h; baseFov = w < h ? 80 : 68; cam.fov = P.seat?.fov || baseFov; cam.updateProjectionMatrix(); renderer.setPixelRatio(quality); renderer.setSize(w, h, false); composer.setPixelRatio(1); composer.setSize(Math.floor(w * quality), Math.floor(h * quality)); } // whole pixels only
 
 // ---- Player ---------------------------------------------------------------
 const [sx, sz] = at(A0, -8.5), P = { pos: V3(sx, ground(sx, sz) + 1.65, sz), vel: V3(), yaw: Math.PI + .12, pitch: -.03, mode: 'walk', bob: 0, seat: null, from: V3(), sit: 0 };
@@ -199,6 +214,7 @@ function frame(now) {
 function step(dt) {
   if (playing) move(dt); else if (!started) { tour += dt; P.yaw = Math.PI + .12 + Math.sin(tour * .09) * .28; }
   const p = P.pos, W = waveH(p.x, p.z, t), under = p.y < W - .02;
+  lens.uniforms.uM.value += ((under ? 1 : 0) - lens.uniforms.uM.value) * Math.min(1, dt * 7); // the mask settles on as you go under
   cam.position.copy(p); if (P.mode === 'walk' && !calm && !P.seat) cam.position.y += Math.sin(P.bob * 4.2) * .022;
   cam.rotation.set(P.pitch, P.yaw, P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? Math.sin(t * .8) * P.seat.sway * .2 : 0);
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }

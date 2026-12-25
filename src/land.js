@@ -204,7 +204,11 @@ function builtThings(scene) {
   M.add(box, { pos: [0, by + .45, 3], scale: [2, .08, .45], color: '#a58a68' });
   M.add(box, { pos: [0, by + .85, 2.76], rot: [-.15, 0, 0], scale: [2, .3, .06], color: '#b39a78' });
   solid('b', { x: 0, z: 2.95, hx: 1, hz: .27, y0: by - 1, y1: by + .5, step: .3 }); spots.bench = V3(0, by + 1.25, 2.95);
-  for (const q of [-.8, .8]) M.add(box, { pos: [q, by + .15, 3], scale: [.1, .6, .4], color: '#7b664d' });
+  for (const q of [-.8, .8]) {
+    const g = Math.min(ground(q, 2.82), ground(q, 3.18)) - .2, top = by + .41; // legs reach into the slope beneath them
+    M.add(box, { pos: [q, (g + top) / 2, 3], scale: [.1, top - g, .4], color: '#7b664d' });
+    M.add(box, { pos: [q, by + .75, 2.715], rot: [-.15, 0, 0], scale: [.08, .62, .07], color: '#7b664d' }); // back posts carry the backrest
+  }
 
   // Camp: log seats and a ring of stones
   const c = at(A0 + .1, -9.5), cy = ground(...c); spots.fire = V3(c[0], cy, c[1]);
