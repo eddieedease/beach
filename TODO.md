@@ -11,6 +11,7 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] The mask slides down off your forehead as you go under, stays on while you swim, and slides off when you walk out
 - [x] **Water slide tower** on the east beach: spiral stairs to a thatched deck, a translucent tunnel that winds round the tower, then a banked open flume over the beach and out to sea. Speed comes from gravity and friction (about 14 seconds, up to about 29 km/h), you ride up the wall in the bends, water streams down the bottom, and you splash into deep water. Two new discoveries: the slide tower and the water slide.
 - [x] **Sea life all round the island**: reef patches, fish schools (over the reefs), turtles, a second eagle ray and jellyfish now live all round, not only in front of the beach and jetty. The main bay stays the richest.
+- [x] **The warm current**: a 1 km loop round the island, about 50 m out. Stop swimming and it carries you, gently keeping you in its middle, past the reef, the jetty end, the wreck and the slide (a whole lap takes about 12 minutes). You can see it as a wandering line of broken foam with frangipani flowers and leaves drifting along; under water, specks stream past. A turtle rides it all the way round. It slows over shallow reef. Two new discoveries.
 
 ## Next up
 
@@ -35,7 +36,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### In the sea, all around the island
 
-- [ ] ★ **Ocean currents to ride** — a gentle current loops around the island like a lazy river, shown by drifting particles and swaying seagrass. Let go and it carries you past the sights.
 - [ ] ★ **Seagrass meadow with a dugong** — on the far side, a gentle sea cow grazes slowly and lets you float alongside.
 - [ ] ★ **Garden eels** — a sandy slope full of eels that hide when you rush and come out when you stay still. Stillness is rewarded.
 - [ ] **Manta cleaning station** — a coral bommie where mantas circle slowly while small fish clean them.

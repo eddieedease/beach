@@ -15,6 +15,7 @@ import { buildLife } from './life.js';
 import { buildSea } from './sea.js';
 import { buildReef } from './reef.js';
 import { buildSlide } from './slide.js';
+import { buildCurrent } from './current.js';
 import { makeAudio } from './audio.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('canvas'), body = document.body;
@@ -27,7 +28,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), reef = buildReef(scene), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
+const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
@@ -62,7 +63,7 @@ function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; l
 const [sx, sz] = at(A0, -8.5), P = { pos: V3(sx, ground(sx, sz) + 1.65, sz), vel: V3(), yaw: Math.PI + .12, pitch: -.03, mode: 'walk', bob: 0, seat: null, from: V3(), sit: 0 };
 addEventListener('resize', resize); resize();
 const K = {}, joy = { x: 0, y: 0 }; let playing = false, started = false, t = 20, breath = 3, stepD = 0, left = false, wasUnder = false, tour = 0, maskOn = false, maskT = 0;
-const EYE = 1.65, fwd = V3(), right = V3(), want = V3(), wash = V3(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flowV = V3(), flowB = V3(), EYE = 1.65, fwd = V3(), right = V3(), want = V3(), wash = V3(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function floorAt(x, z, y) {
   return standAt(x, z, y - EYE);
@@ -84,6 +85,9 @@ function move(dt) {
     const pi = under || P.pitch < -.35 ? P.pitch : Math.min(0, 0); want.copy(fwd).multiplyScalar(Math.cos(pi)); want.y = Math.sin(pi); want.multiplyScalar(mz).addScaledVector(right, mx);
     want.y += (K.Space ? .9 : 0) - (K.KeyC ? .9 : 0); if (want.length() > 1) want.normalize(); want.multiplyScalar(fast ? 4.4 : 2.5);
     v.lerp(want, 1 - Math.exp(-dt * 2.1)); p.addScaledVector(v, dt);
+    // The warm current takes you along; stop swimming and it keeps you in its middle
+    P.current = current.flow(p, flowV, flowB); P.inCur = P.current > .45 ? (P.inCur || 0) + dt : 0;
+    if (P.current > 0) { p.addScaledVector(flowV, dt); const still = Math.abs(mx) + Math.abs(mz) < .1 && !K.Space && !K.KeyC; if (still) p.addScaledVector(flowB, P.current * .25 * dt); P.drift = still && P.current > .4 ? (P.drift || 0) + dt : 0; } else P.drift = 0;
     const top = waveH(p.x, p.z, t) + .17, gy = ground(p.x, p.z) + .45;
     if (p.y > top) { p.y = lerp(p.y, top, 1 - Math.exp(-dt * 9)); v.y = Math.min(v.y, 0); }
     else if (p.y > top - (dep < 3.2 ? 1.2 : .38) && want.y > -.25) p.y = lerp(p.y, top, 1 - Math.exp(-dt * (dep < 3.2 ? 7 : 2.6)));
@@ -152,6 +156,8 @@ const FINDS = [
   ['Rain on the thatch', () => U.uRain.value > .4 && !!P.seat && sky.sheltered(P.pos), 'Rain on the thatch, and nowhere you need to be.'],
   ['Morning mist', () => U.uMist.value > .6 && !isU() && U.uSun.value.y < .45, 'Mist, lying on the water like a blanket.'],
   ['Bodysurfing', () => P.surf > .5, 'The wave carried you all the way in. Again?'],
+  ['The warm current', () => P.inCur > 1.5, 'A warm current, all the way round the island. Stop swimming, and let it carry you.'],
+  ['A turtle riding the current', () => isU() && near(spots.rider, 6), 'A turtle, riding the current. It goes all the way round, every day.'],
   ['The slide tower', () => slide.onTop(P.pos), 'The top of the slide tower. Sit down at the gap when you are ready.'],
   ['The water slide', () => false],
   ['A message in a bottle', () => near(spots.bottle, 2.6), '“Nothing to do today. Again tomorrow, hopefully.”'],
@@ -248,7 +254,7 @@ function step(dt) {
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
-  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
+  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
   life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music, U.uRain.value, sky.sheltered(p), U.uWind.value);
   grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
@@ -261,4 +267,4 @@ function step(dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { slide, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { slide, current, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };

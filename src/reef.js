@@ -147,7 +147,7 @@ function fish(scene) {
   } };
 }
 
-function bigOnes(scene) {
+function bigOnes(scene, current) {
   // Sea turtles
   const mk = () => {
     const g = new THREE.Group(), M = new Mesher(), sph = new THREE.SphereGeometry(1, 28, 18), mat = patch(lam({ side: THREE.DoubleSide }), { key: 'turtle' });
@@ -158,7 +158,7 @@ function bigOnes(scene) {
     for (const [x, z, l, w, q] of [[.34, .3, .62, .17, 1], [.34, -.3, .62, .17, -1], [-.42, .24, .28, .13, 1], [-.42, -.24, .28, .13, -1]]) { const m = new Mesher(); m.add(sph, { pos: [-l * .28, 0, q * l * .42], rot: [0, q * .6, 0], scale: [w * .8, .025, l * .55], color: (o) => Math.sin(o.x * 9) * Math.sin(o.z * 11) > .3 ? '#5d6b35' : '#a3a56c' }); const f = new THREE.Mesh(m.build(), mat); f.position.set(x, -.03, z); f.userData = { q, front: l > .5 }; g.add(f); fl.push(f); }
     g.scale.setScalar(1.15); scene.add(g); return { g, fl };
   };
-  const T = [{ ...mk(), a: A0 + .02, s: 52, r: 15, w: .05, p: 0 }, { ...mk(), a: A0 - .5, s: 74, r: 20, w: -.04, p: 2 }, { ...mk(), a: A0 + 2.1, s: 64, r: 18, w: .045, p: 4 }, { ...mk(), a: A0 - 2.4, s: 70, r: 16, w: -.05, p: 5 }, { ...mk(), a: A0 + 3.3, s: 58, r: 14, w: .04, p: 6 }]; spots.turtles = T.map((t) => t.g.position); for (const p of spots.turtles) movers.push({ p, r: .62 });
+  const T = [{ ...mk(), a: A0 + .02, s: 52, r: 15, w: .05, p: 0 }, { ...mk(), a: A0 - .5, s: 74, r: 20, w: -.04, p: 2 }, { ...mk(), a: A0 + 2.1, s: 64, r: 18, w: .045, p: 4 }, { ...mk(), a: A0 - 2.4, s: 70, r: 16, w: -.05, p: 5 }, { ...mk(), a: A0 + 3.3, s: 58, r: 14, w: .04, p: 6 }, { ...mk(), ride: true, p: 40 }]; spots.rider = T[T.length - 1].g.position; /* the last one rides the current round the island */ spots.turtles = T.map((t) => t.g.position); for (const p of spots.turtles) movers.push({ p, r: .62 });
   // Eagle ray
   const R = new Mesher(), n = 26, w = (z) => .75 * Math.pow(1 - Math.abs(z), .75) + .02, hh = (x, z) => .13 * Math.pow(Math.max(0, 1 - Math.abs(z) * 1.6), 1.4) * Math.sqrt(Math.max(0, 1 - x * x));
   const P = (i, j, q) => { const z = i / n * 2 - 1, x = j / 8 * 2 - 1; return V3(x * w(z) * .62 - Math.abs(z) * .28, hh(x, z) * q + .004 * q, z * 1.15); };
@@ -173,7 +173,8 @@ function bigOnes(scene) {
   const dg = D.build(), dm = patch(lam({ side: THREE.DoubleSide }), { key: 'dolphin' }), dol = [0, 1, 2].map(() => { const m = new THREE.Mesh(dg, dm); scene.add(m); return m; }); spots.dolphins = dol.map((d) => d.position);
   const look = V3(), prev = V3();
   const head = (o, p, dt, roll = 0) => { look.copy(p).sub(prev); if (look.lengthSq() > 1e-9) { o.rotation.set(roll, Math.atan2(-look.z, look.x), Math.atan2(look.y, Math.hypot(look.x, look.z)), 'YZX'); } };
-  const path = (o, t, h) => { const [cx, cz] = at(o.a, o.s), q = t * o.w + o.p, x = cx + Math.cos(q) * o.r, z = cz + Math.sin(q * 1) * o.r * .75; return V3(x, Math.min(-1, Math.max(ground(x, z) + .9, lerp(ground(x, z), 0, h + .16 * Math.sin(q * 2.3)))), z); };
+  const path = (o, t, h) => o.ride ? current.rider(t * 1.3 + o.p, h, V3()) : orbit(o, t, h);
+  const orbit = (o, t, h) => { const [cx, cz] = at(o.a, o.s), q = t * o.w + o.p, x = cx + Math.cos(q) * o.r, z = cz + Math.sin(q * 1) * o.r * .75; return V3(x, Math.min(-1, Math.max(ground(x, z) + .9, lerp(ground(x, z), 0, h + .16 * Math.sin(q * 2.3)))), z); };
   return { update(dt, t) {
     for (const u of T) { prev.copy(path(u, t - .3, .5)); const p = path(u, t, .5); u.g.position.copy(p); head(u.g, p); const k = Math.sin(t * 1.5 + u.p); u.fl.forEach((f) => { const { q, front } = f.userData; f.rotation.set(-q * (front ? k * .62 : Math.sin(t * 1.5 + 1) * .2), front ? q * Math.cos(t * 1.5 + u.p) * .28 : 0, 0); }); }
     for (const [m, o] of [[ray, { a: A0 + .3, s: 78, r: 27, w: -.075, p: 1 }], [ray2, { a: A0 + 2.9, s: 72, r: 24, w: .07, p: 3 }]]) { prev.copy(path(o, t - .3, .42)); const p = path(o, t, .42); m.position.copy(p); head(m, p, dt, -.18); }
@@ -183,7 +184,7 @@ function bigOnes(scene) {
 }
 
 spots.feed = { p: V3(), t: 0 }; // crumbs in the water
-export function buildReef(scene) {
-  corals(scene); const f = fish(scene), b = bigOnes(scene);
+export function buildReef(scene, current) {
+  corals(scene); const f = fish(scene), b = bigOnes(scene, current);
   return { groups: f.groups, update(dt, t, pl) { f.update(dt, t, pl); b.update(dt, t); } };
 }
