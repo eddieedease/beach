@@ -12,8 +12,8 @@ export function buildGrass(scene) {
     vhead: `attribute vec4 aSeed; uniform vec3 uPl; uniform vec4 uHole; uniform sampler2D uHeight,uNoise; varying vec2 vB;
       float vMask(vec2 p,float inl){ return smoothstep(17.,27.,inl+(texture2D(uNoise,p*.021).r-.5)*16.+(texture2D(uNoise,p*.19).r-.5)*7.); }`,
     vert: `const float T=${T}.; vec2 q=mod(aSeed.xy*T-uPl.xz,T)-T*.5, c=uPl.xz+q; float b=position.z, a=6.2832*(b+aSeed.z), far=length(q)/(T*.5);
-      vec2 dir=vec2(cos(a),sin(a)); c+=dir*.16*fract(b*7.3+aSeed.w); vec2 hm=texture2D(uHeight,c/${SIZE}.+.5).rg;
-      float m=vMask(c,-hm.g), tall=texture2D(uNoise,c*.07).g; float keep=step(aSeed.w*.95+.02,m)*step(3.5,distance(c,uHole.xy))*step(.7,distance(c,uHole.zw));
+      vec2 dir=vec2(cos(a),sin(a)); c+=dir*.16*fract(b*7.3+aSeed.w); vec4 hx=texture2D(uHeight,c/${SIZE}.+.5); vec2 hm=hx.rg;
+      float m=vMask(c,-hm.g), tall=texture2D(uNoise,c*.07).g; float keep=step(aSeed.w*.95+.02,m)*step(3.5,distance(c,uHole.xy))*step(.7,distance(c,uHole.zw))*step(hx.b,.2);
       float H=(.07+.34*tall*tall)*(.65+.7*fract(aSeed.z*9.+b*3.7))*keep*smoothstep(1.,.72,far)*(.55+.45*m), y=position.y;
       vec2 side=vec2(-dir.y,dir.x); vec3 P=vec3(c.x,hm.r-.015,c.y); P.xz+=side*position.x*(.0075+.026*far)*(1.+.4*fract(aSeed.w*11.));
       float gust=sin(uTime*1.3+c.x*.22+c.y*.17)*.5+sin(uTime*2.9+c.x*.9-c.y*.6+aSeed.z*4.)*.22+.35;

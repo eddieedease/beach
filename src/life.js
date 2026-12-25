@@ -1,7 +1,7 @@
 // The happy ecosystem. Flowers bring butterflies, butterflies sow flowers, flowers bring bunnies and fireflies.
 // Under water: crumbs grow sea blooms, and sea blooms bring seahorses. All of it together is `bloom`, 0..1.
 import * as THREE from 'three';
-import { tube, wing, A0, U, GLSL, V3, ISLE, SPRING, HUT, Mesher, patch, SWAY, instances, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
+import { tube, wing, A0, U, GLSL, V3, ISLE, SPRING, HUT, FALLS, Mesher, patch, SWAY, instances, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { resolve, movers } from './collide.js';
 import { spots, crowded } from './land.js';
 
@@ -171,7 +171,7 @@ function fireflies(scene) {
 export function buildLife(scene, save) {
   const fx = motes(scene), g = flowerGeos(), mat = patch(std(), { key: 'flower', vert: SWAY, frag: 'diffuseColor.rgb*=1.15;' }), seaMat = patch(std(), { key: 'seaflower', vert: SWAY, frag: 'totalEmissiveRadiance+=diffuseColor.rgb*(.05+uNight*.55);' });
   const land = garden(scene, 420, g.stem, g.heads, ['#e0607f', '#eda64a', '#f4ecdf', '#a583d6', '#ecce52', '#e27f60', '#7f9fdc'], mat), sea = garden(scene, 160, null, g.sea, ['#ff8fc7', '#ffc06a', '#9fa8ff', '#7fffd4', '#ffe98a', '#ff7f7f'], seaMat);
-  const okLand = (x, z) => ground(x, z) > .45 && Math.hypot(x - HUT.x, z - HUT.z) > 5.8 && Math.hypot(x - SPRING.x, z - SPRING.z) > 3.9 && Math.hypot(x - spots.fire.x, z - spots.fire.z) > 1.2;
+  const okLand = (x, z) => ground(x, z) > .45 && !FALLS.near(x, z) && Math.hypot(x - HUT.x, z - HUT.z) > 5.8 && Math.hypot(x - SPRING.x, z - SPRING.z) > 3.9 && Math.hypot(x - spots.fire.x, z - spots.fire.z) > 1.2;
   const wild = (n) => { for (let i = 0, k = 0; i < 900 && k < n; i++) { let x, z; if (k % 3 === 0) { const a = rnd(6.28), r = rnd(2, 12); x = ISLE.x + Math.cos(a) * r; z = ISLE.z + Math.sin(a) * r; } else if (k % 3 === 1) { const a = rnd(6.28), r = rnd(4.5, 12); x = SPRING.x + Math.cos(a) * r; z = SPRING.z + Math.sin(a) * r; } else [x, z] = at(A0 + rnd(-.5, .8), -rnd(15, 30)); if (okLand(x, z)) { land.add(x, z, undefined, undefined, .99); k++; } } };
   const old = (a, G) => { if (Array.isArray(a)) for (const e of a.slice(0, G.max)) if (Array.isArray(e) && e.every(Number.isFinite)) G.add(e[0], e[1], e[2] | 0, e[3] | 0, .99); };
   old(save.land, land); old(save.sea, sea); if (!land.list.length) wild(48); let babies = save.babies | 0;

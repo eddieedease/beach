@@ -63,6 +63,30 @@ SPRING.y = mainland(SPRING.x, SPRING.z);
 // The water slide on the east beach. Local x points out to sea, z along the shore; run: where the open flume goes after the tower
 export const SLIDE = { ...place(A0 + 1.25, -9), run: [[0, -5.2], [6, -6.6], [11, -3.4], [15, 2.4], [20, 5.2], [26, 1.2], [31, -1.4], [35.5, -1.8]] };
 SLIDE.w = (x, z) => { const c = Math.cos(SLIDE.a), s = Math.sin(SLIDE.a); return [SLIDE.x + c * x - s * z, SLIDE.z + s * x + c * z]; };
+// ---- The waterfall on the quiet west side ----
+// Local frame: u points inland (up the hill), v across. A terrace with a stream ends in a cliff; the water falls into a pool,
+// and a second stream winds from the pool down to the sea. Fresh water has its own level, so you can swim in the pool.
+export const FALLS = place(A0 - 1.55, -44);
+{ const c = Math.cos(FALLS.a), s = Math.sin(FALLS.a); Object.assign(FALLS, { nx: -c, nz: -s, tx: -s, tz: c }); }
+FALLS.w = (u, v) => [FALLS.x + FALLS.nx * u + FALLS.tx * v, FALLS.z + FALLS.nz * u + FALLS.tz * v];
+FALLS.uv = (x, z) => { const dx = x - FALLS.x, dz = z - FALLS.z; return [dx * FALLS.nx + dz * FALLS.nz, dx * FALLS.tx + dz * FALLS.tz]; };
+FALLS.pl = Math.round((mainland(FALLS.x, FALLS.z) - .7) * 10) / 10; // the pool's surface
+FALLS.top = FALLS.pl + 6.6; // the lip the water pours over
+FALLS.lip = 4.3; // how far out (u) the lip rock reaches
+const poolR = (u, v) => { const du = (u + .8) / 3.9, dv = v / 5.4, q = Math.atan2(dv, du); return Math.hypot(du, dv) / (1 + .06 * Math.sin(3 * q + 1) + .04 * Math.sin(5 * q + 2)); };
+FALLS.poolR = poolR;
+function fallsBase(x, z, h) {
+  const [u, v] = FALLS.uv(x, z); if (u < -24 || u > 40 || Math.abs(v) > 30) return h;
+  const PL = FALLS.pl, TOP = FALLS.top, rg = Math.hypot((u + 1) * .85, v);
+  // a level glade round the pool, a little bumpy further out
+  h = lerp(h, PL + .45 + (fbm(x * .13, z * .13, 3) - .5) * .5 * sm(6, 10, rg) + Math.max(0, rg - 8.5) * .12, sm(15, 8.5, rg));
+  // the terrace behind the cliff, sticking out of the hill like a spur
+  const T = TOP + .35 + Math.max(0, u - 7.5) * .1 + (fbm(x * .11 + 7, z * .11, 3) - .5) * .8 * sm(8.5, 12, u);
+  h = lerp(h, Math.max(h, T), sm(12, 7.5, Math.abs(v)) * sm(6.3, 7.5, u) * sm(30, 18, u)); // the rocks in front of it are the real cliff face
+  // the pool, deepest under the falling water
+  const rp = poolR(u, v); if (rp < 1.4) h = lerp(PL - .25 - 2.1 * Math.pow(Math.max(0, 1 - rp * rp), .7), h, sm(.98, 1.32, rp));
+  return h;
+}
 const isleD = (x, z) => { const dx = x - ISLE.x, dz = z - ISLE.z, q = Math.atan2(dz, dx); return Math.hypot(dx, dz) - ISLE.r * (1 + .07 * Math.sin(3 * q + 1) + .04 * Math.sin(5 * q)); };
 const B0 = at(ISLE.a, -1), BX = ISLE.x - B0[0], BZ = ISLE.z - B0[1], BL = Math.hypot(BX, BZ);
 function heightFn(x, z) {
@@ -70,17 +94,72 @@ function heightFn(x, z) {
   if (d < 90) h = Math.max(h, d > 0 ? -20 * (1 - Math.exp(-d / 55)) : 1.7 * (1 - Math.exp(d / 6)) + sm(4, 16, -d) * (1 + fbm(x * .1, z * .1, 3) * .6));
   const u = ((x - B0[0]) * BX + (z - B0[1]) * BZ) / BL / BL, w = ((x - B0[0]) * BZ - (z - B0[1]) * BX) / BL + 1.6 * Math.sin(u * Math.PI * 2);
   if (u > 0 && u < 1) h = Math.max(h, -.3 - .22 * Math.sin(Math.PI * u) - (w / 6.5) ** 2 * 1.2);
+  h = fallsBase(x, z, h);
   return lerp(h, SPRING.y, sm(10, 5.5, Math.hypot(x - SPRING.x, z - SPRING.z)));
 }
 function shoreFn(x, z) { // smooth union of both coastlines
   const s = seaward(x, z), i = isleD(x, z), d = i < 0 ? i * 1.9 : i, k = clamp(.5 + .5 * (d - s) / 10); return lerp(d, s, k) - 10 * k * (1 - k);
 }
 
-const field = new Float32Array(N * N * 2);
+// The two streams, sampled every half metre: where they run, how high the water is, and how wide they are
+function stream(cp, upper) {
+  const curve = new THREE.CatmullRomCurve3(cp.map(([u, v]) => { const [x, z] = FALLS.w(u, v); return new THREE.Vector3(x, 0, z); }), false, 'centripetal');
+  const n = Math.round(curve.getLength() / .5), pts = curve.getSpacedPoints(n), S = { x: [], z: [], wl: [], hw: [] };
+  let wl = upper ? 1e9 : FALLS.pl - .02;
+  pts.forEach((p, i) => {
+    const f = i / n, base = heightFn(p.x, p.z);
+    wl = upper ? Math.max(FALLS.top + .08, Math.min(wl, base - .3)) : Math.min(wl, base - .45);
+    S.x.push(p.x); S.z.push(p.z); S.wl.push(wl); S.hw.push(upper ? lerp(.55, .8, f) : lerp(1.0, 1.65, f));
+  });
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; S.x.forEach((x, i) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, S.z[i]); z1 = Math.max(z1, S.z[i]); });
+  S.box = [x0 - 5, x1 + 5, z0 - 5, z1 + 5]; S.n = pts.length; S.upper = upper; return S;
+}
+FALLS.low = stream([[-5, 0], [-8.5, 1.6], [-12.5, 3.6], [-17, 2.8], [-21, -.4], [-25.5, -2.8], [-30, -2.2], [-34.5, .6], [-39, 2.4], [-43.5, 2], [-47.5, 1.2]], false);
+FALLS.up = stream([[19, 1.5], [16.5, -.6], [13, .9], [10, -.3], [7.8, 0], [FALLS.lip + .2, 0]], true);
+// Nearest point of a stream: distance from its middle, water level and half width there
+const near = { w: 0, wl: 0, hw: 0, i: 0, f: 0 };
+function nearest(S, x, z) {
+  const b = S.box; if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) return null;
+  let best = 1e9, bi = 0, bf = 0;
+  for (let i = 0; i < S.n - 1; i++) {
+    const ax = S.x[i], az = S.z[i], dx = S.x[i + 1] - ax, dz = S.z[i + 1] - az, l2 = dx * dx + dz * dz, f = clamp(((x - ax) * dx + (z - az) * dz) / l2);
+    const d = (ax + dx * f - x) ** 2 + (az + dz * f - z) ** 2; if (d < best) { best = d; bi = i; bf = f; }
+  }
+  near.w = Math.sqrt(best); near.i = bi; near.f = bf; near.wl = lerp(S.wl[bi], S.wl[bi + 1], bf); near.hw = lerp(S.hw[bi], S.hw[bi + 1], bf); return near;
+}
+FALLS.nearest = nearest;
+function carve(x, z, h) {
+  for (const S of [FALLS.low, FALLS.up]) {
+    const q = nearest(S, x, z); if (!q || q.w > q.hw + 3) continue;
+    const dep = S.upper ? .26 : .4, t = q.w < q.hw ? q.wl - dep * (1 - (q.w / q.hw) ** 2) - .04 : q.wl - .04 + (q.w - q.hw) * .8;
+    h = Math.min(h, t);
+  }
+  return h;
+}
+// Where fresh water is, how high its surface stands (or -1e9): for swimming, wading and the sound
+export function freshAt(x, z) {
+  const [u, v] = FALLS.uv(x, z); if (u < -50 || u > 22 || Math.abs(v) > 16) return -1e9;
+  if (poolR(u, v) < 1.3 && u < FALLS.lip) return FALLS.pl;
+  for (const S of [FALLS.up, FALLS.low]) { const q = nearest(S, x, z); if (q && q.w < q.hw + .5) return q.wl; }
+  return -1e9;
+}
+// Two more baked layers: b = wet stream or pool bed, a = how jungly the ground is
+function wetFn(x, z) {
+  const [u, v] = FALLS.uv(x, z); if (u < -55 || u > 40 || Math.abs(v) > 30) return [0, 0];
+  let bed = sm(1.38, 1.08, poolR(u, v)) * (u < 5 ? 1 : 0), jun = sm(26, 12, Math.hypot(u - 2, v * .8));
+  for (const S of [FALLS.low, FALLS.up]) { const q = nearest(S, x, z); if (q) { bed = Math.max(bed, sm(q.hw + .9, q.hw + .1, q.w)); jun = Math.max(jun, sm(8, 2.5, q.w) * .7 * sm(-3, 1.5, q.wl)); } }
+  return [bed, jun];
+}
+// Places other things should keep clear of
+FALLS.clear = [[FALLS.x, FALLS.z, 9.5], [...FALLS.w(10, 0), 7.5], [...FALLS.w(16, 0), 6]];
+for (const S of [FALLS.low, FALLS.up]) for (let i = 0; i < S.n; i += 4) FALLS.clear.push([S.x[i], S.z[i], S.hw[i] + 1.6]);
+FALLS.near = (x, z, pad = 0) => FALLS.clear.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + pad);
+
+const field = new Float32Array(N * N * 2), wetF = new Float32Array(N * N * 2);
 const texel = (i) => (i + .5) / N * SIZE - SIZE / 2;
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = texel(i), z = texel(j), k = (j * N + i) * 2;
-  field[k] = heightFn(x, z); field[k + 1] = shoreFn(x, z);
+  field[k] = carve(x, z, heightFn(x, z)); field[k + 1] = shoreFn(x, z); const [b, a] = wetFn(x, z); wetF[k] = b; wetF[k + 1] = a;
 }
 function sample(x, z, c) {
   const u = clamp((x / SIZE + .5) * N - .5, 0, N - 1.001), v = clamp((z / SIZE + .5) * N - .5, 0, N - 1.001);
@@ -96,6 +175,7 @@ const hf = new Uint16Array(N * N * 4);
 for (let i = 0; i < N * N; i++) {
   hf[i * 4] = THREE.DataUtils.toHalfFloat(field[i * 2]);
   hf[i * 4 + 1] = THREE.DataUtils.toHalfFloat(field[i * 2 + 1]);
+  hf[i * 4 + 2] = THREE.DataUtils.toHalfFloat(wetF[i * 2]); hf[i * 4 + 3] = THREE.DataUtils.toHalfFloat(wetF[i * 2 + 1]);
 }
 const heightTex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
 heightTex.minFilter = heightTex.magFilter = THREE.LinearFilter; heightTex.needsUpdate = true;

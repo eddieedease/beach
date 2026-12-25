@@ -12,6 +12,8 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Water slide tower** on the east beach: spiral stairs to a thatched deck, a translucent tunnel that winds round the tower, then a banked open flume over the beach and out to sea. Speed comes from gravity and friction (about 14 seconds, up to about 29 km/h), you ride up the wall in the bends, water streams down the bottom, and you splash into deep water. Two new discoveries: the slide tower and the water slide.
 - [x] **Sea life all round the island**: reef patches, fish schools (over the reefs), turtles, a second eagle ray and jellyfish now live all round, not only in front of the beach and jetty. The main bay stays the richest.
 - [x] **The warm current**: a 1 km loop round the island, about 50 m out. Stop swimming and it carries you, gently keeping you in its middle, past the reef, the jetty end, the wreck and the slide (a whole lap takes about 12 minutes). You can see it as a wandering line of broken foam with frangipani flowers and leaves drifting along; under water, specks stream past. A turtle rides it all the way round. It slows over shallow reef. Two new discoveries.
+- [x] **Waterfall and jungle pool** on the quiet west side: a stream on a rocky terrace pours 6.6 m over a lip of dark, mossy rock into a pool about 2 m deep. Walk along the stone ledge behind the falling water, swim in the pool (it has its own water level, green light and caustics), or sit on the rock by it and listen. A second stream winds down to the beach in little rapids, with stepping stones. Around it: bananas, tree ferns, ferns, elephant ears, heliconias, vines and big shady trees, and dragonflies over the water. Mist where the water lands shows a rainbow in the morning from the inland side, and in the afternoon from the front bank. The roar of the falls and the babble of the streams. Four new discoveries.
+- [x] **Move stick on touch screens**: a soft ring in the bottom-left corner shows where to put your thumb. It moves to wherever you touch, and its knob follows your push
 
 ## Next up
 
@@ -23,7 +25,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### On the island
 
-- [ ] ★ **Waterfall and jungle pool** — a stream comes off the hill into a pool with ferns. You can stand behind the falling water, and the stream winds down to the beach.
 - [ ] ★ **Tide pools** — rock pools on a rocky point. Crouch to look closer: starfish, hermit crabs, anemones that close when you come near, tiny fish.
 - [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, a slow old tortoise, hummingbirds at the flowers, herons fishing in the shallows, pelicans diving, frogs singing by the pool at night.
 - [ ] **Stone stacking** — balance pebbles into a cairn on the beach. A small, quiet act of focus. Your cairns stay.
@@ -57,7 +58,7 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ## Known issues
 
-- [ ] Touch controls on phones and tablets have not been properly tested
+- [ ] Touch controls: exploring works on a phone (December 2026); the rest (seats, slide, Q) is still to be tried
 - [ ] The diving mask may look too narrow on tall phone screens (portrait); check it when we test touch
 - [ ] Check the frame rate on a modest laptop now that the reef is about three times bigger (the game lowers quality by itself if needed)
 - [ ] The slide on touch screens: E is the "Ride the water slide" button, but this is untested

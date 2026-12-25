@@ -1,7 +1,7 @@
 // Terrain, palms, plants, rocks, jetty, camp and the small things to find on land.
 import * as THREE from 'three';
 import { solid } from './collide.js';
-import { tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
+import { tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
 
 export const spots = {};
 const std = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -35,9 +35,14 @@ function terrain() {
       float g=smoothstep(17.,27.,inl+(n1.r-.5)*16.+(n2.r-.5)*7.);
       vec3 grass=grassCol(vW.xz)*(.55+.9*n3.r); grass=mix(grass,vec3(.17,.115,.065)*(.6+.8*n3.g),smoothstep(.60,.74,n2.g*.6+n3.r*.4)*.55*exp(-dist*.012));
       vec3 col=mix(sand,grass,smoothstep(.15,.75,g+(n3.r-.5)*.5));
+      vec4 hx=texture2D(uHeight,vW.xz/${SIZE}.+.5); float ny=normalize(vNormal*mat3(viewMatrix)).y; /* round the waterfall: leaf litter, moss, wet stone */
+      vec3 litter=mix(vec3(.16,.12,.07),vec3(.30,.27,.12),n3.g)*(.7+.6*n2.r); col=mix(col,mix(col*vec3(.62,.78,.5),litter,smoothstep(.45,.7,n2.g*.6+n3.r*.4)*.6),hx.a);
+      vec3 stone=mix(vec3(.30,.28,.24),vec3(.52,.47,.38),n4.r)*(.55+.7*n3.g); stone=mix(stone,vec3(.16,.24,.09),smoothstep(.55,.75,n2.b)*.6); stone*=mix(1.,.55,smoothstep(.15,.6,hx.b));
+      col=mix(col,stone,smoothstep(.1,.5,hx.b)); col=mix(col,mix(vec3(.16,.15,.13),vec3(.09,.14,.05),smoothstep(.35,.65,n2.g))*(.6+.6*n3.r),smoothstep(.75,.5,ny)*hx.a);
       float reef=smoothstep(.985,.90,normalize(vNormal*mat3(viewMatrix)).y)*step(vW.y,-1.);
       col=mix(col,(vec3(.42,.31,.24)+vec3(.30,.02,.16)*smoothstep(.5,.7,n2.r))*(.35+1.1*n2.g*(.6+.8*n3.r)),reef);
       col*=mix(1.,.72,smoothstep(-.5,-3.,vW.y)); col=mix(col,vec3(.50,.42,.28),smoothstep(.55,.72,n1.g*.6+n2.r*.4)*smoothstep(-2.,-3.5,vW.y)*.6);
+      if(vW.y<${FALLS.pl.toFixed(2)}&&length(vW.xz-vec2(${FALLS.x.toFixed(2)},${FALLS.z.toFixed(2)}))<8.){ float dp=${FALLS.pl.toFixed(2)}-vW.y; col*=exp(-dp*vec3(.42,.16,.2))*(.85+caustic(vW.xz*1.3)*.9*uDay*exp(-dp*.25)); }
       diffuseColor.rgb=col;
       if(uUnder<.5&&wet>.01&&vW.y>-.1){ // a film of water mirrors the sky
         vec3 v=normalize(cameraPosition-vW); float F=.02+.98*pow(1.-max(v.y,0.),5.); vec3 r=reflect(-v,normalize(vec3((n2.b-.5)*.10,1.,(n2.a-.5)*.10)));
@@ -95,7 +100,7 @@ function palmVariant(k, low) {
 
 // Places that should stay open: beach, camp, jetty, hut, spring and its view, turtle nest
 const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 0), 6], [HUT.x, HUT.z, 6.5], [...at(HUT.a, -5), 5], [SPRING.x, SPRING.z, 6.5], [...at(SPRING.a, -24), 5], [...at(SPRING.a, -16), 5], [...at(A0 - .5, -7), 4],
-  [SLIDE.x, SLIDE.z, 8.5], ...SLIDE.run.map(([x, z]) => [...SLIDE.w(x, z), 3.5])]; // the slide tower and the ground under its flume
+  [SLIDE.x, SLIDE.z, 8.5], ...SLIDE.run.map(([x, z]) => [...SLIDE.w(x, z), 3.5]), ...FALLS.clear]; // the slide tower and the ground under its flume
 export const crowded = (x, z, pad = 0) => CLEAR.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + pad);
 function plants(scene) {
   const leafMat = patch(std({ side: THREE.DoubleSide }), { vert: SWAY, key: 'leaf', frag: `float leaf=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r); vec4 lk=texture2D(uNoise,vec2(vL.x+vL.z,vL.y*2.4)*1.3);

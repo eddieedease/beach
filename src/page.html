@@ -26,6 +26,10 @@
   #pad { position: fixed; top: max(1rem, env(safe-area-inset-top)); right: 1rem; left: 1rem; display: none; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; } .touch.playing #pad { display: flex; }
   #pad button { min-height: 44px; padding: 0 1.1em; border-radius: 99px; border: 1px solid rgba(255, 250, 240, .6); background: rgba(6, 38, 52, .4); } #be { display: none; } .canact #be { display: block; } #bf, #full { display: none; } .canfull #bf, .canfull #full { display: block; }
   #hint { position: fixed; left: 50%; bottom: 6.5%; transform: translateX(-50%); padding: .45em 1.1em; border-radius: 99px; background: rgba(6, 38, 52, .5); font-size: 1.05rem; white-space: nowrap; opacity: 0; transition: opacity .35s; pointer-events: none; } #hint b { font-weight: 400; color: #ffdf9f; margin-right: .35em; }
+  /* the move stick: rests in the corner, jumps to where your left thumb lands */
+  #stick { position: fixed; left: calc(1.4rem + env(safe-area-inset-left)); bottom: calc(1.6rem + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; border: 1.5px solid rgba(255, 250, 240, .5); background: rgba(6, 38, 52, .2); display: none; pointer-events: none; opacity: .45; transition: opacity .4s; }
+  .touch.playing #stick { display: block; } #stick.on { opacity: 1; transition: none; }
+  #stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(255, 250, 240, .6); box-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
   .playing #hint.on { opacity: 1; } .touch #hint { display: none; }
   #row { display: flex; flex-wrap: wrap; gap: .8rem; } #full { font-size: 1.2rem; padding: .8em 1.5em; border: 1px solid rgba(255, 250, 240, .6); border-radius: 99px; background: rgba(6, 38, 52, .35); } #full:hover { background: rgba(6, 38, 52, .65); }
 </style>
@@ -34,6 +38,7 @@
 <canvas></canvas>
 <p id="cap" role="status"></p>
 <p id="hint"></p>
+<div id="stick"><i></i></div>
 <div id="pad"><button id="be">Lie down</button><button id="bq">Share something</button><button id="bt">Light</button><button id="br">Weather</button><button id="bf">Full screen</button><button id="bp">Pause</button></div>
 <main id="menu">
   <h1 id="title">Somewhere warm</h1>

@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { AOPass } from './ao.js';
 import { buildGrass } from './grass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { A0, ISLE, U, V3, clamp, lerp, ground, shore, at, waveH, surge, cullCells } from './core.js';
+import { A0, ISLE, U, V3, clamp, lerp, ground, shore, at, waveH, surge, cullCells , freshAt } from './core.js';
 import { buildLand, spots, jetty } from './land.js';
 import { floorAt as standAt, resolve } from './collide.js';
 import { buildCozy } from './cozy.js';
@@ -16,6 +16,7 @@ import { buildSea } from './sea.js';
 import { buildReef } from './reef.js';
 import { buildSlide } from './slide.js';
 import { buildCurrent } from './current.js';
+import { buildFalls } from './falls.js';
 import { makeAudio } from './audio.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('canvas'), body = document.body;
@@ -28,7 +29,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
+const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
@@ -76,7 +77,7 @@ function move(dt) {
     if (P.sit > .6 && (Math.abs(mx) + Math.abs(mz) > .3 || K.Space)) { const e = P.seat.exit; P.seat = null; K.Space = false; p.set(e.x, floorAt(e.x, e.z, e.y + EYE + .9) + EYE, e.z); P.mode = 'walk'; }
     else { P.sit = Math.min(1, P.sit + dt / 1.1); const k = P.sit * P.sit * (3 - 2 * P.sit); want.copy(P.seat.at()); want.x += Math.sin(t * .8) * P.seat.sway; want.y += Math.abs(Math.cos(t * .8)) * P.seat.sway * .17; p.lerpVectors(P.from, want, k); return; }
   }
-  const W = waveH(p.x, p.z, t), fl = floorAt(p.x, p.z, p.y), dep = W - ground(p.x, p.z), under = p.y < W - .02;
+  const W = Math.max(waveH(p.x, p.z, t), freshAt(p.x, p.z)), fl = floorAt(p.x, p.z, p.y), dep = W - ground(p.x, p.z), under = p.y < W - .02;
   fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); right.set(-fwd.z, 0, fwd.x);
   const swim = P.mode === 'swim', push = surge(p.x, p.z, t, wash); P.surf = swim && push > .35 ? (P.surf || 0) + dt : 0;
   if (push > .02 && p.y < W + 1.7 && fl < W - .1) p.addScaledVector(wash, push * dt * (under && dep > 1.6 ? .5 : swim ? 3 : .8)); // the wave takes you along
@@ -156,6 +157,10 @@ const FINDS = [
   ['Rain on the thatch', () => U.uRain.value > .4 && !!P.seat && sky.sheltered(P.pos), 'Rain on the thatch, and nowhere you need to be.'],
   ['Morning mist', () => U.uMist.value > .6 && !isU() && U.uSun.value.y < .45, 'Mist, lying on the water like a blanket.'],
   ['Bodysurfing', () => P.surf > .5, 'The wave carried you all the way in. Again?'],
+  ['The waterfall', () => falls.near(P.pos) < 15, 'Cold, clear water, falling from the hill. Listen to it for a while.'],
+  ['Behind the waterfall', () => falls.behind(P.pos), 'Behind the water. The world goes quiet and silver.'],
+  ['A rainbow in the spray', () => falls.rainbow(cam.position) > .5, 'A rainbow, in the spray of the waterfall.'],
+  ['Dragonflies', () => falls.near(P.pos) < 14 && U.uDay.value > .4 && falls.flies.some((d) => d.p.distanceTo(P.pos) < 2.2), 'A dragonfly, hunting over the pool. It stops in the air, then it is gone.'],
   ['The warm current', () => P.inCur > 1.5, 'A warm current, all the way round the island. Stop swimming, and let it carry you.'],
   ['A turtle riding the current', () => isU() && near(spots.rider, 6), 'A turtle, riding the current. It goes all the way round, every day.'],
   ['The slide tower', () => slide.onTop(P.pos), 'The top of the slide tower. Sit down at the gap when you are ready.'],
@@ -179,7 +184,7 @@ const MOOD = [[.95, 'The island is in full bloom.'], [.7, 'The island is very ha
 // One thing at a time you can do with E, one gift with Q
 let offer = null, offerText = null, giftT = 0;
 const inDeep = () => P.mode === 'swim';
-const things = [...cozy.things,
+const things = [...cozy.things, ...falls.things,
   { label: 'Climb onto the jetty', get pos() { return ladder; }, r: 2.1, wet: true, act: () => { P.pos.set(jetty.ex - jetty.ux * .7, jetty.y + EYE, jetty.ez - jetty.uz * .7); P.vel.set(0, 0, 0); P.mode = 'walk'; audio.splash(.4); } },
   { label: 'Ride the water slide', get pos() { return slide.entry; }, r: 1.8, act: (x) => { P.ride = { s: 0, v: 2.4, t: 0, o: 1, from: P.pos.clone(), d: V3(0, -1, 0), oy: 0, op: 0, ly: P.yaw, lp: P.pitch, roll: 0 }; P.mode = 'ride'; P.vel.set(0, 0, 0); x.say('Sit down, hold the bar, and let go.', 3); } },
   { label: 'Pet the bunny', get pos() { return bunny(); }, r: 1.9, act: (x) => { const b = bunny(); life.hearts(b, 6); audio.note(6); x.say(['So soft.', 'Its nose goes very fast.', 'It has decided you are a friend.'][Math.floor(Math.random() * 3)], 3); } }];
@@ -203,7 +208,7 @@ function gift() {
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) body.classList.add('touch');
 function play() { if (!started) { P.yaw = Math.PI + .12; setTimeout(() => playing && capT <= 0 && say(touch ? 'Left thumb to walk, right thumb to look. The sea is warm.' : 'The sea is straight ahead. It is warm.', 6), 1800); } started = playing = true; body.classList.add('playing'); audio.start(); lock(); }
 const lock = () => { if (!touch) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* drag to look instead */ } };
-function pause() { if (!playing) return; playing = false; for (const k in K) K[k] = false; joy.x = joy.y = 0; body.classList.remove('playing'); store(); findOffer(); $('#title').textContent = 'Take your time'; $('#go').textContent = 'Back to the beach'; journal(); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (!playing) return; playing = false; for (const k in K) K[k] = false; joy.x = joy.y = 0; stick(); body.classList.remove('playing'); store(); findOffer(); $('#title').textContent = 'Take your time'; $('#go').textContent = 'Back to the beach'; journal(); if (document.pointerLockElement) document.exitPointerLock(); }
 $('#go').textContent = 'Step onto the sand'; $('#go').disabled = false; $('#go').onclick = play; body.classList.add('ready');
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.pause(); store(); } });
@@ -229,9 +234,15 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { K[e.code] = false; }); addEventListener('blur', () => { for (const k in K) K[k] = false; });
 const ptr = new Map();
-canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (e.pointerType === 'mouse' && !document.pointerLockElement) lock(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, move: e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 }); });
-addEventListener('pointermove', (e) => { const q = ptr.get(e.pointerId); if (!q || !playing || document.pointerLockElement) return; if (q.move) { joy.x = clamp((e.clientX - q.ox) / 55, -1, 1); joy.y = clamp((q.oy - e.clientY) / 55, -1, 1); } else look(e.clientX - q.x, e.clientY - q.y, .0045); q.x = e.clientX; q.y = e.clientY; });
-const up = (e) => { if (ptr.get(e.pointerId)?.move) joy.x = joy.y = 0; ptr.delete(e.pointerId); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (e.pointerType === 'mouse' && !document.pointerLockElement) lock(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, move: e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 }); if (ptr.get(e.pointerId).move) stick(e.clientX, e.clientY, 0, 0); });
+addEventListener('pointermove', (e) => { const q = ptr.get(e.pointerId); if (!q || !playing || document.pointerLockElement) return; if (q.move) { joy.x = clamp((e.clientX - q.ox) / 55, -1, 1); joy.y = clamp((q.oy - e.clientY) / 55, -1, 1); stick(q.ox, q.oy, joy.x, joy.y); } else look(e.clientX - q.x, e.clientY - q.y, .0045); q.x = e.clientX; q.y = e.clientY; });
+const up = (e) => { if (ptr.get(e.pointerId)?.move) { joy.x = joy.y = 0; stick(); } ptr.delete(e.pointerId); };
+// Show the move stick under the thumb, with its knob where you push; back to the corner when you let go
+function stick(x, y, jx = 0, jy = 0) {
+  const s = $('#stick'), k = s.firstChild; s.classList.toggle('on', x !== undefined);
+  if (x === undefined) { s.style.left = s.style.top = s.style.bottom = ''; k.style.transform = ''; return; }
+  Object.assign(s.style, { left: x - 60 + 'px', top: y - 60 + 'px', bottom: 'auto' }); k.style.transform = `translate(${jx * 55}px, ${-jy * 55}px)`;
+} addEventListener('pointerup', up); addEventListener('pointercancel', up);
 $('#bt').onclick = nextTime; $('#br').onclick = nextSky; $('#bp').onclick = pause; $('#be').onclick = act; $('#bq').onclick = gift;
 
 // ---- Loop ---------------------------------------------------------------------
@@ -245,7 +256,7 @@ function frame(now) {
 }
 function step(dt) {
   if (playing) move(dt); else if (!started) { tour += dt; P.yaw = Math.PI + .12 + Math.sin(tour * .09) * .28; }
-  const p = P.pos, W = waveH(p.x, p.z, t), under = p.y < W - .02;
+  const p = P.pos, W = Math.max(waveH(p.x, p.z, t), freshAt(p.x, p.z)), under = p.y < W - .02;
   // The mask slides down off your forehead as you go under, stays on while you swim, and comes off once you walk out
   if (under) maskOn = true; else if (P.seat || (P.mode === 'walk' && W - floorAt(p.x, p.z, p.y) < .7)) maskOn = false;
   maskT = clamp(maskT + (maskOn ? dt / .6 : -dt / .75)); lens.uniforms.uS.value = (1 - maskT) ** 3; lens.uniforms.uM.value = maskT > 0 ? 1 : 0;
@@ -254,7 +265,7 @@ function step(dt) {
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
-  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
+  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
   life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music, U.uRain.value, sky.sheltered(p), U.uWind.value);
   grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
@@ -267,4 +278,4 @@ function step(dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { slide, current, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { slide, current, falls, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
