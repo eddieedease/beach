@@ -24,6 +24,7 @@ import { buildDugong } from './dugong.js';
 import { buildTidePools } from './tidepools.js';
 import { buildMantas } from './mantas.js';
 import { buildVisitors } from './visitors.js';
+import { buildBreak } from './break.js';
 import { makeAudio } from './audio.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('canvas'), body = document.body;
@@ -36,7 +37,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), visitors = buildVisitors(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
+const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), visitors = buildVisitors(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene), rest = buildBreak(sea, sky);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
@@ -223,12 +224,15 @@ function gift() {
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) body.classList.add('touch');
 function play() { if (!started) { P.yaw = Math.PI + .12; setTimeout(() => playing && capT <= 0 && say(touch ? 'Left thumb to walk, right thumb to look. The sea is warm.' : 'The sea is straight ahead. It is warm.', 6), 1800); } started = playing = true; body.classList.add('playing'); audio.start(); lock(); }
 const lock = () => { if (!touch) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* drag to look instead */ } };
-function pause() { if (!playing) return; playing = false; for (const k in K) K[k] = false; joy.x = joy.y = 0; stick(); body.classList.remove('playing'); store(); findOffer(); $('#title').textContent = 'Take your time'; $('#go').textContent = 'Back to the beach'; journal(); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (!playing) return; playing = false; for (const k in K) K[k] = false; joy.x = joy.y = 0; stick(); body.classList.remove('playing'); store(); findOffer(); $('#title').textContent = rest.state === 'done' ? 'Go gently' : 'Take your time'; $('#go').textContent = 'Back to the beach'; breakMenu(); journal(); if (document.pointerLockElement) document.exitPointerLock(); }
+// How long is your break? Choosing again on the pause screen starts a new one from now
+function breakMenu() { $('#left').textContent = rest.status(); if (rest.state !== 'on') $('#break input').checked = true; }
+$('#break').onchange = (e) => { rest.set(+e.target.value); if (started) $('#left').textContent = rest.status(); };
 $('#go').textContent = 'Step onto the sand'; $('#go').disabled = false; $('#go').onclick = play; body.classList.add('ready');
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.pause(); store(); } });
 const look = (dx, dy, s = .0021) => { s *= cam.fov / baseFov; P.yaw -= dx * s; P.pitch = clamp(P.pitch - dy * s, -1.5, 1.5); };
-const nextTime = () => say(sea.next(), 3), nextSky = () => say(sky.next(), 3);
+const nextTime = () => { rest.release(); say(sea.next(), 3); }, nextSky = () => say(sky.next(), 3);
 const act = () => {
   findOffer(); const o = offer; if (!o) return;
   if (!o.seat) o.act({ audio, life, say, find }); else { P.seat = { ...o.seat, name: o.pos === spots.swing ? 'swing' : '', key: o.pos }; P.sit = 0; P.from.copy(P.pos); P.vel.set(0, 0, 0); P.yaw = P.yaw + Math.atan2(Math.sin(o.seat.yaw - P.yaw), Math.cos(o.seat.yaw - P.yaw)); P.pitch = o.seat.pitch; say(o.say, 5); }
@@ -264,12 +268,13 @@ $('#bt').onclick = nextTime; $('#br').onclick = nextSky; $('#bp').onclick = paus
 const shadows = true; let tick = 0;
 let last = performance.now(), slow = 0, fastT = 0, avg = 16;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = Math.max(0, now - last); last = now; const dt = Math.min(raw / 1000, .05); t += dt; step(dt);
+  requestAnimationFrame(frame); const raw = Math.max(0, now - last); last = now; const dt = Math.min(raw / 1000, .05); t += dt; step(dt, Math.min(raw / 1000, 1));
   composer.render();
   // Keep it smooth on modest laptops: trade sharpness, then glow, for frame rate
   if (raw < 250 && !document.hidden) { avg = lerp(avg, raw, .04); if (avg > 24) slow += raw; else slow = 0; if (slow > 1800) { slow = 0; avg = 17; if (grass.mesh.geometry.instanceCount > 12000) grass.thin(); else if (quality > .85) { quality *= .82; resize(); } else if (ao.enabled) ao.enabled = false; else if (bloom.enabled) bloom.enabled = false;  } }
 }
-function step(dt) {
+function step(dt, real = dt) {
+  if (playing) rest.update(real, audio, say, capT <= 0, touch); // a break keeps real time, also on slow machines
   if (playing) move(dt); else if (!started) { tour += dt; P.yaw = Math.PI + .12 + Math.sin(tour * .09) * .28; }
   const p = P.pos, W = Math.max(waveH(p.x, p.z, t), freshAt(p.x, p.z)), under = p.y < W - .02;
   // The mask slides down as you dive under, and back up onto your forehead once your head has been above the water a moment
@@ -293,4 +298,4 @@ function step(dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { rest, slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };

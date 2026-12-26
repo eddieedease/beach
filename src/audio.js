@@ -24,6 +24,15 @@ export function makeAudio() {
     blow() { puff(1100, 1.8, .16); },
     purr() { if (!c) return; const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), d = c.createGain(), v = c.createGain(); s.buffer = nb; s.loop = true; f.type = 'lowpass'; f.frequency.value = 260; o.frequency.value = 23; d.gain.value = .5; g.gain.value = .5; v.gain.setValueAtTime(0, t); for (let i = 0; i < 4; i++) { v.gain.linearRampToValueAtTime(.55, t + i * 1.1 + .5); v.gain.linearRampToValueAtTime(.12, t + i * 1.1 + 1.1); } v.gain.linearRampToValueAtTime(0, t + 4.8); o.connect(d).connect(g.gain); s.connect(f).connect(g).connect(v).connect(tone); s.start(t); o.start(t); s.stop(t + 5); o.stop(t + 5); },
     whale(vol) { if (c) [[170, 310, 2.2, 0], [310, 205, 2.6, 1.9], [240, 390, 1.6, 4.6], [390, 180, 3, 6]].forEach(([a, b, d, w]) => { blip(a, b, d, .13 * vol, 'sine', w); blip(a * 1.5, b * 1.5, d, .03 * vol, 'sine', w + .05); }); },
+    // A singing bowl: each partial is two tones a hair apart, so it shimmers as it fades. Past the underwater filter, so you hear it when diving
+    bowl(v = 1) {
+      if (!c) return; const t = c.currentTime + .05;
+      for (const [r, vol, dur] of [[1, .15, 11], [2.71, .06, 7.5], [5.15, .02, 4], [8.2, .006, 2]]) for (const d of [-.45, .45]) {
+        const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 196 * r + d * Math.sqrt(r);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v * .5, t + .03); g.gain.exponentialRampToValueAtTime(.00005, t + dur);
+        o.connect(g).connect(master); o.start(t); o.stop(t + dur + .1);
+      }
+    },
     chime() { if (c) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => blip(f, f * 1.001, 1.8, .035, 'sine', i * .11)); },
     update(dt, t, p, isUnder, night, quiet, player, rain = 0, roof = false, gust = .3) {
       if (!c || c.state !== 'running') return; const now = c.currentTime, set = (a, v, k = .15) => a.setTargetAtTime(v, now, k), s = shore(p.x, p.z), near = clamp(1 - Math.abs(s - 3) / 85, .14), b = breaker(p.x, p.z, 7, t), wash = breaker(p.x, p.z, 1, t - .8);

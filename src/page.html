@@ -10,9 +10,10 @@
   html, body { height: 100%; overflow: hidden; background: #2f86a3; color: #fffaf0; font-family: var(--serif); }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity 1.6s; }
   .ready canvas { opacity: 1; }
-  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 1.3rem; padding: clamp(1.4rem, 6vw, 5rem); overflow: auto;
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1.3rem; padding: clamp(1.4rem, 6vw, 5rem); overflow: auto;
     background: linear-gradient(to top, rgba(6, 38, 52, .74), rgba(6, 38, 52, .12) 65%, transparent); transition: opacity .9s, visibility .9s; }
   .playing #menu { opacity: 0; visibility: hidden; }
+  #title { margin-top: auto; } /* rests at the bottom, and still scrolls to the top when the list is long */
   h1 { font-weight: 400; font-size: clamp(2.6rem, 8vw, 6rem); line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
   button { font: inherit; color: inherit; cursor: pointer; }
   #go { font-size: 1.2rem; padding: .8em 1.5em; border: 0; border-radius: 99px; background: #fff3d9; color: #174654; transition: background .2s; }
@@ -31,6 +32,10 @@
   .touch.playing #stick { display: block; } #stick.on { opacity: 1; transition: none; }
   #stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(255, 250, 240, .6); box-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
   .playing #hint.on { opacity: 1; } .touch #hint { display: none; }
+  #break { border: 0; padding: 0; } #break legend { padding: 0; margin-bottom: .6rem; font-size: 1.1rem; } #break div { display: flex; flex-wrap: wrap; gap: .5rem; }
+  #break label { position: relative; padding: .5em 1.1em; min-height: 44px; display: flex; align-items: center; border-radius: 99px; border: 1px solid rgba(255, 250, 240, .45); background: rgba(6, 38, 52, .35); cursor: pointer; transition: background .2s; } #break label:hover { background: rgba(6, 38, 52, .65); }
+  #break input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } #break label:has(:checked) { border-color: #ffdf9f; color: #ffdf9f; background: rgba(6, 38, 52, .65); } #break label:has(:focus-visible) { outline: 3px solid #ffd98f; outline-offset: 3px; }
+  #left { margin-top: .6rem; color: #ffdf9f; } #left:empty { display: none; }
   #row { display: flex; flex-wrap: wrap; gap: .8rem; } #full { font-size: 1.2rem; padding: .8em 1.5em; border: 1px solid rgba(255, 250, 240, .6); border-radius: 99px; background: rgba(6, 38, 52, .35); } #full:hover { background: rgba(6, 38, 52, .65); }
 </style>
 </head>
@@ -43,6 +48,10 @@
 <main id="menu">
   <h1 id="title">Somewhere warm</h1>
   <div id="journal"></div>
+  <fieldset id="break"><legend>How long is your break?</legend>
+    <div><label><input type="radio" name="break" value="0" checked>As long as I like</label><label><input type="radio" name="break" value="3">3 minutes</label><label><input type="radio" name="break" value="5">5 minutes</label><label><input type="radio" name="break" value="10">10 minutes</label></div>
+    <p id="left"></p>
+  </fieldset>
   <div id="row"><button id="go" disabled>Raking the sand…</button><button id="full">Full screen</button></div>
   <dl>
     <div><dt>Mouse</dt><dd>look</dd></div><div><dt>W A S D</dt><dd>walk and swim</dd></div><div><dt>Shift</dt><dd>faster</dd></div>

@@ -164,16 +164,16 @@ export function buildSea(scene, renderer) {
   const hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(sun, sun.target, hemi);
   scene.fog = new THREE.FogExp2('#fff', .0006);
 
-  const cur = structuredClone(NOON); let hour = 9.6, goal = null;
+  const cur = structuredClone(NOON); let hour = 9.6, goal = null, pace = null; // pace: hours per second, when a break is steering the day
   const mixGrey = (c, g, l) => { const y = (c[0] * .25 + c[1] * .55 + c[2] * .2) * l; return c.map((v) => lerp(v, lerp(y, v * l, .2), g)); };
   const L = V3();
   return {
-    water, dust, sun, get hour() { return hour; }, set hour(h) { hour = h; goal = null; }, get time() { return slotOf(hour); },
+    water, dust, sun, get hour() { return hour; }, set hour(h) { hour = h; goal = null; }, get time() { return slotOf(hour); }, set pace(v) { pace = v; }, get pace() { return pace; }, usual: 24 / DAY,
     next() { const i = (slotOf(goal === null ? hour : goal % 24) + 1) % 5; goal = SLOTS[i][1]; if (goal < hour) goal += 24; return SLOTS[i][0]; }, jump(i) { hour = SLOTS[i][1]; goal = null; },
     bubbles(p, n = 6, spread = .15) { for (let i = 0; i < n; i++) { const b = B[bi]; bi = (bi + 1) % nb; b.life = 1; b.s = .008 + Math.random() ** 2 * .035; b.p.set(p.x + (Math.random() - .5) * spread, p.y + (Math.random() - .5) * spread, p.z + (Math.random() - .5) * spread); b.v.set((Math.random() - .5) * .4, .7 + Math.random() * .6, (Math.random() - .5) * .4); } },
     update(dt, t, cam, under, run) {
       // T sends the sun gliding to the next part of the day; otherwise time just passes
-      if (goal !== null) { hour += dt * clamp((goal - hour) * 1.4, .25, 3.4); if (hour >= goal - .02) goal = null; } else if (run) hour += dt * 24 / DAY * (hour > 21 || hour < 5 ? 1.5 : 1);
+      if (goal !== null) { hour += dt * clamp((goal - hour) * 1.4, .25, 3.4); if (hour >= goal - .02) goal = null; } else if (run) hour += dt * (pace ?? 24 / DAY * (hour > 21 || hour < 5 ? 1.5 : 1));
       if (hour >= 24) { hour -= 24; if (goal !== null) goal -= 24; }
       const n = HOURS.findIndex((o) => o.h > hour), A = HOURS[n - 1], Z = HOURS[n], f = (hour - A.h) / (Z.h - A.h); for (const q in A) cur[q] = Array.isArray(A[q]) ? A[q].map((v, i) => lerp(v, Z[q][i], f)) : lerp(A[q], Z[q], f);
       const up = hour > RISE && hour < SET, H = up ? (hour - RISE) / (SET - RISE) * Math.PI : Math.PI + ((hour - SET + 24) % 24) / (24 - SET + RISE) * Math.PI; cur.sun = [.52 * Math.sin(H), .88 * Math.sin(H), -Math.cos(H)];

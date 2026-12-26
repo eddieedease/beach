@@ -1,6 +1,6 @@
 # Somewhere Warm
 
-A small, peaceful island in your browser. Walk along the beach, explore a bit, and take a dive between the fish. No score, no timer, and you never run out of breath.
+A small, peaceful island in your browser. Walk along the beach, explore a bit, and take a dive between the fish. No score, no countdown, and you never run out of breath.
 
 ![Sunset over the sea, with a jetty and seagulls](docs/sunset.jpg)
 
@@ -28,6 +28,10 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | Esc | Pause, and see what you have found |
 
 Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. A warm current circles the island about fifty metres out: stop swimming and let it carry you all the way round. On the quiet west side, a waterfall pours into a jungle pool you can swim in, and you can walk behind it. Where its stream meets the sea you can kneel and balance river stones into a cairn, one slow breath for each stone, and out on the far side a colony of garden eels comes out of the sand only when you keep still. On the quiet back beach, facing the sunrise, a driftwood log waits: sit on it and the little waves slow to your breath, up the sand as you breathe in, back as you breathe out. Beyond it a dugong grazes a seagrass meadow and rises now and then to breathe. On the south-east shore there are tide pools to kneel by, full of anemones, a hermit crab and little fish that come back out when you keep still, and out in the current great mantas circle a coral cleaning station and glide over you if you hang quietly beside it. Blacktip reef sharks patrol the reefs, shy and keeping their distance, and now and then a pod of dolphins finds you under water and swims a few slow circles round you. There are 53 small things to discover. Starlight at the waterline is worth a visit.
+
+## Taking a break
+
+On a short break from work? Choose 3, 5 or 10 minutes on the start screen. Nothing counts down while you play: the day itself is paced so the sun sets just as your time is up. Then a singing bowl sounds, and the sunset waits until you are ready to go. Pause to see roughly how long you have left, or to choose a new break. Leave it on "As long as I like" and the days simply go round.
 
 ## A happy ecosystem
 
@@ -72,6 +76,7 @@ This bundles `src/` and three.js into `index.html`.
 | `src/mantas.js` | The manta cleaning station: a coral bommie, cleaner wrasse, and three mantas that loop over you when you are still |
 | `src/visitors.js` | Blacktip reef sharks, and the dolphin pod that comes to visit you under water |
 | `src/models.js` | Sculpted small models: ghost crab, cat, rabbit, turban shell, scallop, starfish |
+| `src/break.js` | The optional break: paces the day towards sunset and ends with a singing bowl |
 | `src/life.js` | The ecosystem: flowers, butterflies, bunnies, whale and friends |
 | `src/grass.js` | The meadow |
 | `src/weather.js` | Clouds, rain, wind and mist |

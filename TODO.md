@@ -26,6 +26,7 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Mask only while diving**: it slides on as you go under and back up as soon as your head is above water
 - [x] **Bunnies stay dry**: they no longer hop into the waterfall pool, streams, spring or tide pools
 - [x] **Blacktip reef sharks** patrol four reefs and bend away if you come close; **a dolphin pod** finds you after a while under water and circles you slowly, one rolling over to look
+- [x] **Break timer**: choose 3, 5 or 10 minutes on the start screen (or on the pause screen, to start a new one). No countdown while you play; the whole day is paced so the sun sets as your time is up. A singing bowl sounds, also under water, and the sunset holds until you leave, skip ahead or choose again
 
 ## Next up
 
@@ -57,7 +58,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### Mindful moments
 
-- [ ] ★ **Break timer** — choose 3, 5 or 10 minutes. When the time is up, the day eases into a gentle sunset and a soft chime invites you back to work.
 - [ ] **Gratitude stones** — write a word, place a stone on the cairn. Kept locally.
 - [ ] **Sunrise deck** — a wooden deck facing the dawn, for stretching or just sitting.
 - [ ] **Paddle board or kayak** — paddle slowly around the island at golden hour.
