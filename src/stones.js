@@ -1,6 +1,6 @@
 // Stone stacking on the pebble bank where the waterfall's stream meets the sea. Kneel by a flat rock and balance river
 // stones into a cairn, one slow breath for each: the stone rises as you breathe in and settles as you breathe out.
-// If you look around, it waits. Nothing can fall. Your cairns stay.
+// If you look around, it waits. Nothing can fall.
 import * as THREE from 'three';
 import { V3, FALLS, Mesher, patch, lumpy, ground, rnd, pick, clamp, lerp, instances } from './core.js';
 import { solid } from './collide.js';
@@ -82,7 +82,7 @@ export function buildStones(scene, save, persist) {
       if (breath >= 2) { // it found its place
         st.m.position.copy(st.rest); st.m.rotation.set(st.tilt[0], st.ry, st.tilt[1]); audio.clack(.8 + rnd(.3)); save.cairns[s.i]++; persist(); cur = null; wait = 1.6;
         if (first) { first = false; say('Like that. Take the next one when you are ready.', 4); }
-        if (save.cairns[s.i] >= N) { find('A cairn of your own'); say('Nine stones, balanced. It will still be here tomorrow.', 6); }
+        if (save.cairns[s.i] >= N) { find('A cairn of your own'); say('Nine stones, balanced. Sit with it a while.', 6); }
       }
     },
   };

@@ -99,7 +99,7 @@ function palmVariant(k, low) {
 }
 
 // Places that should stay open: beach, camp, jetty, hut, spring and its view, turtle nest
-const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 0), 6], [HUT.x, HUT.z, 6.5], [...at(HUT.a, -5), 5], [SPRING.x, SPRING.z, 6.5], [...at(SPRING.a, -24), 5], [...at(SPRING.a, -16), 5], [...at(A0 - .5, -7), 4], [...at(A0 + 3.1, -8), 4.5],
+const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 0), 6], [HUT.x, HUT.z, 6.5], [...at(HUT.a, -5), 5], [SPRING.x, SPRING.z, 6.5], [...at(SPRING.a, -24), 5], [...at(SPRING.a, -16), 5], [...at(A0 - .5, -7), 4], [...at(A0 + 3.1, -8), 4.5], [...at(A0 + 1.85, -2), 7],
   [SLIDE.x, SLIDE.z, 8.5], ...SLIDE.run.map(([x, z]) => [...SLIDE.w(x, z), 3.5]), ...FALLS.clear]; // the slide tower and the ground under its flume
 export const crowded = (x, z, pad = 0) => CLEAR.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + pad);
 function plants(scene) {
