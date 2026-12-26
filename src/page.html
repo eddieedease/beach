@@ -35,6 +35,11 @@
   /* a letter from a bottle */
   #note { position: fixed; left: 50%; top: 42%; width: min(86vw, 27rem); padding: 2.3rem 2.2rem 2.5rem; background: linear-gradient(100deg, #efe0bd, #f8eed6 30%, #f3e6c8 75%, #e8d7b0); color: #43372a; text-align: center; font-size: clamp(1.2rem, 2.4vw, 1.5rem); line-height: 1.5; font-style: italic; text-wrap: balance; box-shadow: 0 14px 44px rgba(0, 25, 40, .4), inset 0 0 34px rgba(150, 110, 50, .22); border-radius: 3px 5px 4px 6px; transform: translate(-50%, -46%) rotate(-1.4deg); opacity: 0; transition: opacity .6s, transform .6s; pointer-events: none; }
   .playing #note.on { opacity: 1; transform: translate(-50%, -50%) rotate(-1.4deg); }
+  /* a word for the gratitude cairn */
+  #word { position: fixed; left: 50%; top: 40%; width: min(88vw, 25rem); padding: 1.6rem 1.7rem 1.5rem; transform: translate(-50%, -46%); border-radius: 18px; background: rgba(6, 38, 52, .78); color: #fffaf0; text-align: center; opacity: 0; visibility: hidden; transition: opacity .4s, transform .4s, visibility .4s; }
+  .playing #word.on { opacity: 1; visibility: visible; transition: opacity .4s, transform .4s; transform: translate(-50%, -50%); } #word label { display: block; font-size: 1.35rem; font-style: italic; margin-bottom: .9rem; }
+  #word input { width: 100%; box-sizing: border-box; padding: .5em .7em; font: inherit; font-size: 1.4rem; text-align: center; color: #fffaf0; background: rgba(255, 250, 240, .1); border: 1px solid rgba(255, 250, 240, .5); border-radius: 10px; outline: none; } #word input:focus { border-color: #ffdf9f; }
+  #word p { margin: .8rem 0 0; font-size: 1rem; opacity: .85; } #word div { display: none; justify-content: center; gap: .7rem; margin-top: 1rem; } .touch #word div { display: flex; } #word button { min-height: 44px; padding: .5em 1.2em; font-size: 1.05rem; border: 1px solid rgba(255, 250, 240, .6); border-radius: 99px; background: rgba(6, 38, 52, .35); }
   #break { border: 0; padding: 0; } #break legend { padding: 0; margin-bottom: .6rem; font-size: 1.1rem; } #break div { display: flex; flex-wrap: wrap; gap: .5rem; }
   #break label { position: relative; padding: .5em 1.1em; min-height: 44px; display: flex; align-items: center; border-radius: 99px; border: 1px solid rgba(255, 250, 240, .45); background: rgba(6, 38, 52, .35); cursor: pointer; transition: background .2s; } #break label:hover { background: rgba(6, 38, 52, .65); }
   #break input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } #break label:has(:checked) { border-color: #ffdf9f; color: #ffdf9f; background: rgba(6, 38, 52, .65); } #break label:has(:focus-visible) { outline: 3px solid #ffd98f; outline-offset: 3px; }
@@ -46,6 +51,7 @@
 <canvas></canvas>
 <p id="cap" role="status"></p>
 <aside id="note" role="status"><p></p></aside>
+<form id="word" autocomplete="off"><label for="thanks">What are you thankful for?</label><input id="thanks" maxlength="22" enterkeyhint="done" spellcheck="false"><p id="wordtip">Enter to leave it here. Empty is fine too.</p><div><button type="submit">Leave it here</button><button type="button" id="nword">Not now</button></div></form>
 <p id="hint"></p>
 <div id="stick"><i></i></div>
 <div id="pad"><button id="be">Lie down</button><button id="bq">Share something</button><button id="bt">Light</button><button id="br">Weather</button><button id="bf">Full screen</button><button id="bp">Pause</button></div>

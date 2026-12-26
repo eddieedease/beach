@@ -40,6 +40,10 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Paddle board** moored beside the end of the jetty: paddle towards where you look, glide, rock with the swell, and go all the way round the island in about six minutes. Leave it far away and it finds its way back to the jetty
 - [x] **Lighthouse** on the south-east shore: 51 spiral stairs past little windows, a keeper's log, an open gallery with a view of the whole island, and a slow beam over the sea at night
 - [x] **More island life**: an old tortoise in the meadow who stretches his neck to be scratched, herons that fish in the shallows and fly on when you rush, and frogs that sing round the pool at night and fall silent when you come too fast
+- [x] **Sunrise deck** on the north beach, looking straight at the place where the sun comes up: a cushion to sit on, a pot of tea, and a mat for a slow stretch of about a minute, one breath for each movement
+- [x] **Blue hole** straight out from the water slide: the reef stops at a round edge and the wall drops thirty metres, with sea fans, shafts of light, a slow ring of 130 silver jacks and an old anchor on the bottom. Hang still and a humphead wrasse comes to look at you
+- [x] **Gratitude stones** beside the bench on the hilltop: write a word and your stone settles on the cairn with the word on it. Kept only for this visit, like everything else on the island, and never sent anywhere
+- [x] Light shafts under water no longer show bright dashed lines along their edges
 
 ## Next up
 
@@ -56,16 +60,15 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### In the sea, all around the island
 
-- [ ] **Blue hole / drop-off** — the reef ends at a deep blue wall, with light shafts and bigger fish.
 - [ ] **Bigger wreck to swim through** — light beams through the hull, with fish living inside.
 
 ### Mindful moments
 
-- [ ] **Gratitude stones** — write a word, place a stone on the cairn. Kept locally.
-- [ ] **Sunrise deck** — a wooden deck facing the dawn, for stretching or just sitting.
+_All built. New ideas welcome._
 
 ## Known issues
 
+- [ ] The gratitude stones on a phone: the text field and its buttons are untested with an on-screen keyboard
 - [ ] Touch controls: exploring works on a phone (December 2026); the rest (seats, slide, Q) is still to be tried
 - [ ] The diving mask may look too narrow on tall phone screens (portrait); check it when we test touch
 - [ ] Check the frame rate on a modest laptop now that the reef is about three times bigger (the game lowers quality by itself if needed)

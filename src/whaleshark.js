@@ -70,7 +70,7 @@ export function buildWhaleShark(scene) {
   return {
     pos, get state() { return state; }, come() { wait = 0; },
     update(dt, t, P, under, find, say) {
-      const px = P.pos.x, pz = P.pos.z, deep = P.mode === 'swim' && ground(px, pz) < -4.6;
+      const px = P.pos.x, pz = P.pos.z, deep = P.mode === 'swim' && ground(px, pz) < -4.6 && ground(px, pz) > -20; // not down the blue hole
       if (state === 'away') {
         if (deep) wait -= dt; if (wait > 0 || !deep) return;
         const a = Math.atan2(pz, px) + (rnd() < .5 ? -1 : 1) * rnd(.7, 1.3), x = px + Math.cos(a) * 62, z = pz + Math.sin(a) * 62; // out of the haze, from along the deep side
@@ -85,7 +85,7 @@ export function buildWhaleShark(scene) {
       want.normalize(); const turn = Math.atan2(dir.x * want.z - dir.z * want.x, dir.x * want.x + dir.z * want.z), rate = clamp(turn * .8, -.2, .2), c = Math.cos(rate * dt), s = Math.sin(rate * dt);
       dir.set(dir.x * c - dir.z * s, 0, dir.x * s + dir.z * c).normalize(); bank = lerp(bank, rate * 1.1, dt * .8);
       const sp = 1.45 + clamp((d - 16) / 30) * 1.3; pos.addScaledVector(dir, sp * dt);
-      const gy = Math.max(ground(pos.x, pos.z), ground(tmp.x, tmp.z)) + 1.15, y = Math.max(gy, Math.min(-1.75, clamp(P.pos.y - .3, gy, -1.75))); // never through the sand, and only just under the surface
+      const gy = Math.max(-8, ground(pos.x, pos.z), ground(tmp.x, tmp.z)) + 1.15, y = Math.max(gy, Math.min(-1.75, clamp(P.pos.y - .3, gy, -1.75))); // never through the sand, and only just under the surface
       vy = lerp(vy, clamp((y - pos.y) * .25, -.35, .35), dt); pos.y += vy * dt;
       g.position.copy(pos); g.rotation.set(bank, Math.atan2(-dir.z, dir.x), Math.atan2(vy, sp), 'YZX'); g.updateMatrixWorld();
       for (const o of solids) o.p.set(o.x, 0, 0).applyMatrix4(g.matrixWorld);

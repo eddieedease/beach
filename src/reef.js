@@ -129,7 +129,7 @@ function fish(scene) {
     for (const g of groups) {
       const { sp } = g; let i = 0; const far = shore(pl.x, pl.z) < -12; g.mesh.visible = !far; if (far) continue;
       for (const sc of g.schools) {
-        const q = t * .055 + sc.p, tx = sc.hx + Math.sin(q * 1.3) * 11 + Math.sin(q * 2.9) * 4, tz = sc.hz + Math.cos(q) * 11, fl = ground(tx, tz);
+        const q = t * .055 + sc.p, tx = sc.hx + Math.sin(q * 1.3) * 11 + Math.sin(q * 2.9) * 4, tz = sc.hz + Math.cos(q) * 11, fl = Math.max(-9, ground(tx, tz));
         sc.c.set(tx, Math.min(-1.3, fl + (sp.ball ? 2.6 : 1.3) + Math.sin(q * 3) * .5), tz);
         const vis = Math.hypot(tx - pl.x, tz - pl.z) < 75, rot = sp.ball ? t * .32 : Math.sin(t * .1 + sc.p) * .8, cr = Math.cos(rot), sr = Math.sin(rot);
         const eat = fd.t > 0 && sc.c.distanceTo(fd.p) < 30, shy = eat ? .8 : 2.6;

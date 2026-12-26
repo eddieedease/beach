@@ -30,6 +30,9 @@ import { buildZen } from './zen.js';
 import { buildGrotto } from './grotto.js';
 import { buildOctopus } from './octopus.js';
 import { buildBamboo } from './bamboo.js';
+import { buildDeck } from './deck.js';
+import { buildHole } from './hole.js';
+import { buildThanks } from './thanks.js';
 import { buildPaddle } from './paddle.js';
 import { buildLighthouse } from './lighthouse.js';
 import { buildAnimals } from './animals.js';
@@ -49,7 +52,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), visitors = buildVisitors(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene), rest = buildBreak(sea, sky), whaleshark = buildWhaleShark(scene), ball = buildBaitBall(scene), zen = buildZen(scene), letters = buildLetters(scene), grotto = buildGrotto(scene), octopus = buildOctopus(scene), bamboo = buildBamboo(scene), puffers = buildPuffers(scene, reef), shower = buildShower(scene), board = buildPaddle(scene), light = buildLighthouse(scene), animals = buildAnimals(scene);
+const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), visitors = buildVisitors(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene), rest = buildBreak(sea, sky), whaleshark = buildWhaleShark(scene), ball = buildBaitBall(scene), zen = buildZen(scene), letters = buildLetters(scene), grotto = buildGrotto(scene), octopus = buildOctopus(scene), bamboo = buildBamboo(scene), puffers = buildPuffers(scene, reef), shower = buildShower(scene), board = buildPaddle(scene), light = buildLighthouse(scene), animals = buildAnimals(scene), deck = buildDeck(scene), hole = buildHole(scene), thanks = buildThanks(scene);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
@@ -181,7 +184,7 @@ const FINDS = [
   ['A reef shark', () => false, 'A blacktip reef shark, shy and graceful. It keeps its distance.'],
   ['Dolphins came to play', () => false, 'A pod of dolphins swam circles round you, one rolling over to look.'],
   ['The whale shark', () => false], ['Inside the bait ball', () => false], ['Raked sand', () => false], ['A letter from the sea', () => false],
-  ['The sea grotto', () => false], ['Glowworms', () => false], ['The octopus', () => false], ['The bamboo grove', () => false], ['Wind chimes', () => false], ['A pufferfish', () => false], ['Parrotfish at breakfast', () => false], ['A warm shower', () => false], ['The paddle board', () => false], ['All the way round', () => false], ['The lighthouse', () => false], ['The keeper’s log', () => false], ['The old tortoise', () => false], ['A heron fishing', () => false], ['Frog song', () => false],
+  ['The sea grotto', () => false], ['Glowworms', () => false], ['The octopus', () => false], ['The bamboo grove', () => false], ['Wind chimes', () => false], ['A pufferfish', () => false], ['Parrotfish at breakfast', () => false], ['A warm shower', () => false], ['The paddle board', () => false], ['All the way round', () => false], ['The lighthouse', () => false], ['The keeper’s log', () => false], ['The old tortoise', () => false], ['A heron fishing', () => false], ['Frog song', () => false], ['The sunrise deck', () => false], ['Sunrise', () => false], ['A morning stretch', () => false], ['The blue hole', () => false], ['The humphead wrasse', () => false], ['The bottom of the blue hole', () => false], ['Something to be grateful for', () => false],
   ['Life in a tide pool', () => false, 'Anemones, a hermit crab, little fish: a whole world in a puddle of sea.'],
   ['Mantas at the cleaning station', () => false, 'Mantas circling the cleaning station. One came to look at you.'],
   ['Breathing with the sea', () => false, 'Six slow breaths with the waves. In as they come, out as they go.'],
@@ -215,7 +218,7 @@ const MOOD = [[.95, 'The island is in full bloom.'], [.7, 'The island is very ha
 // One thing at a time you can do with E, one gift with Q
 let offer = null, offerText = null, giftT = 0;
 const inDeep = () => P.mode === 'swim';
-const things = [...cozy.things, ...falls.things, ...stones.things, ...breathe.things, ...pools.things, ...zen.things, ...letters.things, ...grotto.things, ...bamboo.things, ...shower.things, ...board.things, ...light.things, ...animals.things,
+const things = [...cozy.things, ...falls.things, ...stones.things, ...breathe.things, ...pools.things, ...zen.things, ...letters.things, ...grotto.things, ...bamboo.things, ...shower.things, ...board.things, ...light.things, ...animals.things, ...deck.things, ...thanks.things,
   { label: 'Climb onto the jetty', get pos() { return ladder; }, r: 2.1, wet: true, act: () => { P.pos.set(jetty.ex - jetty.ux * .7, jetty.y + EYE, jetty.ez - jetty.uz * .7); P.vel.set(0, 0, 0); P.mode = 'walk'; audio.splash(.4); } },
   { label: 'Ride the water slide', get pos() { return slide.entry; }, r: 1.8, act: (x) => { P.ride = { s: 0, v: 2.4, t: 0, o: 1, from: P.pos.clone(), d: V3(0, -1, 0), oy: 0, op: 0, ly: P.yaw, lp: P.pitch, roll: 0 }; P.mode = 'ride'; P.vel.set(0, 0, 0); x.say('Sit down, hold the bar, and let go.', 3); } },
   { label: 'Pet the bunny', get pos() { return bunny(); }, r: 1.9, act: (x) => { const b = bunny(); life.hearts(b, 6); audio.note(6); x.say(['So soft.', 'Its nose goes very fast.', 'It has decided you are a friend.'][Math.floor(Math.random() * 3)], 3); } }];
@@ -224,7 +227,7 @@ const bunny = () => { let d = 1.9, r = null; for (const b of spots.bunnies) { co
 const label = (o) => (typeof o.label === 'function' ? o.label() : o.label);
 function findOffer() {
   let best = null, bd = 1e9; const p = P.pos;
-  if (!P.ride) for (const o of things) { const a = o.pos; if (!a || (P.board && !o.board) || (P.seat && !o.seated) || !!o.wet !== inDeep() || !label(o)) continue; const h = Math.hypot(a.x - p.x, a.z - p.z); if (h > o.r || Math.abs(a.y - p.y) > 2.6) continue; const d = h / o.r + (seen(a, .5) ? 0 : .6); if (d < bd) { bd = d; best = o; } }
+  if (!P.ride && !asking) for (const o of things) { const a = o.pos; if (!a || (P.board && !o.board) || (P.seat && !o.seated) || !!o.wet !== inDeep() || !label(o)) continue; const h = Math.hypot(a.x - p.x, a.z - p.z); if (h > o.r || Math.abs(a.y - p.y) > 2.6) continue; const d = h / o.r + (seen(a, .5) ? 0 : .6); if (d < bd) { bd = d; best = o; } }
   offer = best; const s = playing ? (best ? label(best) : P.seat && P.sit === 1 ? '-' : '') : ''; if (s === offerText) return; offerText = s;
   $('#hint').classList.toggle('on', !!s); body.classList.toggle('canact', !!best && !!s); if (s === '-') $('#hint').innerHTML = '<b>W A S D</b> to get up'; else if (s) { $('#hint').innerHTML = '<b>E</b> '; $('#hint').append(s); $('#be').textContent = s; }
 }
@@ -239,11 +242,17 @@ function gift() {
 let noteT = -1;
 const note = (s) => { $('#note p').textContent = s; $('#note').classList.add('on'); noteT = 0; }, unnote = () => { noteT = -1; $('#note').classList.remove('on'); };
 
+// A word for a stone: a small field to type in. Enter leaves it, Escape puts it back
+let asking = null;
+const ask = (cb) => { asking = cb; for (const k in K) K[k] = false; joy.x = joy.y = 0; stick(); $('#thanks').value = ''; $('#word').classList.add('on'); $('#thanks').focus(); };
+const answer = (ok) => { if (!asking) return; const cb = asking, s = $('#thanks').value.trim().replace(/\s+/g, ' ').slice(0, 22); asking = null; $('#word').classList.remove('on'); $('#thanks').blur(); if (ok) cb(s); };
+$('#word').onsubmit = (e) => { e.preventDefault(); answer(true); }; $('#nword').onclick = () => answer(false);
+
 // ---- Input ------------------------------------------------------------------
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) body.classList.add('touch');
 function play() { if (!started) { P.yaw = Math.PI + .12; setTimeout(() => playing && capT <= 0 && say(touch ? 'Left thumb to walk, right thumb to look. The sea is warm.' : 'The sea is straight ahead. It is warm.', 6), 1800); } started = playing = true; body.classList.add('playing'); audio.start(); lock(); }
 const lock = () => { if (!touch) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* drag to look instead */ } };
-function pause() { if (!playing) return; playing = false; for (const k in K) K[k] = false; joy.x = joy.y = 0; stick(); body.classList.remove('playing'); store(); findOffer(); $('#title').textContent = rest.state === 'done' ? 'Go gently' : 'Take your time'; $('#go').textContent = 'Back to the beach'; breakMenu(); journal(); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (!playing) return; answer(false); playing = false; for (const k in K) K[k] = false; joy.x = joy.y = 0; stick(); body.classList.remove('playing'); store(); findOffer(); $('#title').textContent = rest.state === 'done' ? 'Go gently' : 'Take your time'; $('#go').textContent = 'Back to the beach'; breakMenu(); journal(); if (document.pointerLockElement) document.exitPointerLock(); }
 // How long is your break? Choosing again on the pause screen starts a new one from now
 function breakMenu() { $('#left').textContent = rest.status(); if (rest.state !== 'on') $('#break input').checked = true; }
 $('#break').onchange = (e) => { rest.set(+e.target.value); if (started) $('#left').textContent = rest.status(); };
@@ -253,9 +262,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 const look = (dx, dy, s = .0021) => { s *= cam.fov / baseFov; P.yaw -= dx * s; P.pitch = clamp(P.pitch - dy * s, -1.5, 1.5); };
 const nextTime = () => { rest.release(); say(sea.next(), 3); }, nextSky = () => say(sky.next(), 3);
 const act = () => {
+  if (asking) return;
   if (noteT >= 0) { if (noteT > .4) unnote(); return; }
   findOffer(); const o = offer; if (!o) return;
-  if (!o.seat) o.act({ audio, life, say, find, note }); else { P.seat = { ...o.seat, name: o.pos === spots.swing ? 'swing' : '', key: o.pos }; P.sit = 0; P.from.copy(P.pos); P.vel.set(0, 0, 0); P.yaw = P.yaw + Math.atan2(Math.sin(o.seat.yaw - P.yaw), Math.cos(o.seat.yaw - P.yaw)); P.pitch = o.seat.pitch; say(o.say, 5); }
+  if (!o.seat) o.act({ audio, life, say, find, note, ask, player: P }); else { P.seat = { ...o.seat, name: o.pos === spots.swing ? 'swing' : '', key: o.pos }; P.sit = 0; P.from.copy(P.pos); P.vel.set(0, 0, 0); P.yaw = P.yaw + Math.atan2(Math.sin(o.seat.yaw - P.yaw), Math.cos(o.seat.yaw - P.yaw)); P.pitch = o.seat.pitch; say(o.say, 5); }
   findOffer();
 };
 const canFull = document.fullscreenEnabled || document.webkitFullscreenEnabled; if (canFull) body.classList.add('canfull');
@@ -267,13 +277,14 @@ const onFull = () => { const f = !!(document.fullscreenElement || document.webki
 document.addEventListener('fullscreenchange', onFull); document.addEventListener('webkitfullscreenchange', onFull); $('#full').onclick = $('#bf').onclick = fullscreen;
 addEventListener('mousemove', (e) => { if (playing && document.pointerLockElement) look(e.movementX, e.movementY); });
 addEventListener('keydown', (e) => {
+  if (asking) { if (e.code === 'Escape') { e.preventDefault(); answer(false); } return; }
   if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) fullscreen();
   if (!playing || e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); K[e.code] = true; if (e.repeat) return;
   if (e.code === 'KeyT') nextTime(); if (e.code === 'KeyR') nextSky(); if (e.code === 'KeyM') say(audio.toggle() ? 'Sound off' : 'Sound on', 2); if (e.code === 'KeyE') act(); if (e.code === 'KeyQ') gift(); if (e.code === 'Escape') pause();
 });
 addEventListener('keyup', (e) => { K[e.code] = false; }); addEventListener('blur', () => { for (const k in K) K[k] = false; });
 const ptr = new Map();
-canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (e.pointerType === 'mouse' && !document.pointerLockElement) lock(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, move: e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 }); if (ptr.get(e.pointerId).move) stick(e.clientX, e.clientY, 0, 0); });
+canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (asking) { setTimeout(() => asking && $('#thanks').focus()); return; } if (e.pointerType === 'mouse' && !document.pointerLockElement) lock(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, move: e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 }); if (ptr.get(e.pointerId).move) stick(e.clientX, e.clientY, 0, 0); });
 addEventListener('pointermove', (e) => { const q = ptr.get(e.pointerId); if (!q || !playing || document.pointerLockElement) return; if (q.move) { joy.x = clamp((e.clientX - q.ox) / 55, -1, 1); joy.y = clamp((q.oy - e.clientY) / 55, -1, 1); stick(q.ox, q.oy, joy.x, joy.y); } else look(e.clientX - q.x, e.clientY - q.y, .0045); q.x = e.clientX; q.y = e.clientY; });
 const up = (e) => { if (ptr.get(e.pointerId)?.move) { joy.x = joy.y = 0; stick(); } ptr.delete(e.pointerId); };
 // Show the move stick under the thumb, with its knob where you push; back to the corner when you let go
@@ -301,11 +312,11 @@ function step(dt, real = dt) {
   if (under) { maskOn = true; surfT = 0; } else if ((surfT += dt) > .5) maskOn = false;
   maskT = clamp(maskT + (maskOn ? dt / .6 : -dt / .75)); lens.uniforms.uS.value = (1 - maskT) ** 3; lens.uniforms.uM.value = maskT > 0 ? 1 : 0;
   cam.position.copy(p); if (P.mode === 'walk' && !calm && !P.seat) cam.position.y += Math.sin(P.bob * 4.2) * .022;
-  cam.rotation.set(P.pitch, P.yaw, P.ride ? P.ride.roll : P.board && !calm ? board.roll * .4 : P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? Math.sin(t * .8) * P.seat.sway * .2 : 0);
+  cam.rotation.set(P.pitch, P.yaw, P.ride ? P.ride.roll : P.board && !calm ? board.roll * .4 : P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? (P.seat.tilt ? P.seat.tilt() : Math.sin(t * .8) * P.seat.sway * .2) : 0);
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
-  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); visitors.update(dt, t, P, isU(), find, say); whaleshark.update(dt, t, P, isU(), find, say); ball.update(dt, t, P, isU(), find, say); zen.update(dt, t, P, audio, find, say); grotto.update(dt, t, P, audio, find, say); octopus.update(dt, t, P, isU(), find, say); bamboo.update(dt, t, P, audio, find, say); puffers.update(dt, t, P, isU(), audio, find, say); shower.update(dt, t, P, audio); board.update(dt, t, P, audio, find, say); light.update(dt, t, P, cam, find, say); animals.update(dt, t, P, audio, find, say); letters.update(dt, t, P, isU(), playing, say); if (noteT >= 0 && playing && (noteT += dt) > 1.5 && Math.hypot(P.vel.x, P.vel.z) > .8) unnote(); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
+  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); visitors.update(dt, t, P, isU(), find, say); whaleshark.update(dt, t, P, isU(), find, say); ball.update(dt, t, P, isU(), find, say); zen.update(dt, t, P, audio, find, say); grotto.update(dt, t, P, audio, find, say); octopus.update(dt, t, P, isU(), find, say); bamboo.update(dt, t, P, audio, find, say); puffers.update(dt, t, P, isU(), audio, find, say); shower.update(dt, t, P, audio); board.update(dt, t, P, audio, find, say); light.update(dt, t, P, cam, find, say); animals.update(dt, t, P, audio, find, say); deck.update(dt, t, P, audio, find, say); hole.update(dt, t, P, isU(), find, say); thanks.update(dt); letters.update(dt, t, P, isU(), playing, say); if (noteT >= 0 && playing && (noteT += dt) > 1.5 && Math.hypot(P.vel.x, P.vel.z) > .8) unnote(); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
   life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music, U.uRain.value, sky.sheltered(p), U.uWind.value);
   grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
@@ -318,4 +329,4 @@ function step(dt, real = dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { board, light, animals, rest, whaleshark, ball, zen, letters, grotto, octopus, bamboo, puffers, shower, slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { deck, hole, thanks, answer, board, light, animals, rest, whaleshark, ball, zen, letters, grotto, octopus, bamboo, puffers, shower, slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };

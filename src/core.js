@@ -62,6 +62,8 @@ export const ISLE = { ...place(A0 - .85, 62), r: 19 }, SPRING = place(A0 + .58, 
 SPRING.y = mainland(SPRING.x, SPRING.z);
 // The sea grotto: a hollow rock off the quiet side, with a deeper bowl inside. The waves lie down around it
 export const GROTTO = { ...place(A0 + 2.25, 33), depth: -4.4 };
+// The blue hole: straight out from the water slide, a round shaft in the reef flat
+export const HOLE = { ...place(A0 + 1.3, 80), r: 12, depth: -30 };
 const calmAt = (x, z) => .1 + .9 * sm(5, 15, Math.hypot(x - GROTTO.x, z - GROTTO.z));
 // The water slide on the east beach. Local x points out to sea, z along the shore; run: where the open flume goes after the tower
 export const SLIDE = { ...place(A0 + 1.25, -9), run: [[0, -5.2], [6, -6.6], [11, -3.4], [15, 2.4], [20, 5.2], [26, 1.2], [31, -1.4], [35.5, -1.8]] };
@@ -99,6 +101,7 @@ function heightFn(x, z) {
   if (u > 0 && u < 1) h = Math.max(h, -.3 - .22 * Math.sin(Math.PI * u) - (w / 6.5) ** 2 * 1.2);
   h = fallsBase(x, z, h);
   { const gx = x - GROTTO.x, gz = z - GROTTO.z, f = clamp((gx * Math.cos(GROTTO.a) + gz * Math.sin(GROTTO.a)) / 14); h = lerp(h, Math.min(h, GROTTO.depth), sm(7.5, 4, Math.hypot(gx - Math.cos(GROTTO.a) * 14 * f, gz - Math.sin(GROTTO.a) * 14 * f) * (1 + f * .5))); } // with a channel out to sea
+  { const d = Math.hypot(x - HOLE.x, z - HOLE.z); if (d < 17) h = lerp(h, HOLE.depth + (fbm(x * .16, z * .16, 3) - .5) * 1.3, sm(15.4, 13.6, d)); }
   return lerp(h, SPRING.y, sm(10, 5.5, Math.hypot(x - SPRING.x, z - SPRING.z)));
 }
 function shoreFn(x, z) { // smooth union of both coastlines

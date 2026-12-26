@@ -44,6 +44,7 @@ function terrain() {
       col=mix(col,(vec3(.42,.31,.24)+vec3(.30,.02,.16)*smoothstep(.5,.7,n2.r))*(.35+1.1*n2.g*(.6+.8*n3.r)),reef);
       col*=mix(1.,.72,smoothstep(-.5,-3.,vW.y)); col=mix(col,vec3(.50,.42,.28),smoothstep(.55,.72,n1.g*.6+n2.r*.4)*smoothstep(-2.,-3.5,vW.y)*.6);
       if(vW.y<${FALLS.pl.toFixed(2)}&&length(vW.xz-vec2(${FALLS.x.toFixed(2)},${FALLS.z.toFixed(2)}))<8.){ float dp=${FALLS.pl.toFixed(2)}-vW.y; col*=exp(-dp*vec3(.42,.16,.2))*(.85+caustic(vW.xz*1.3)*.9*uDay*exp(-dp*.25)); }
+      col*=mix(vec3(1.),vec3(.30,.16,.34),smoothstep(-13.,-27.,vW.y)); // little light reaches the bottom of the blue hole
       diffuseColor.rgb=col;
       if(uUnder<.5&&wet>.01&&vW.y>-.1){ // a film of water mirrors the sky
         vec3 v=normalize(cameraPosition-vW); float F=.02+.98*pow(1.-max(v.y,0.),5.); vec3 r=reflect(-v,normalize(vec3((n2.b-.5)*.10,1.,(n2.a-.5)*.10)));

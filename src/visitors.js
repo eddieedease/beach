@@ -74,13 +74,13 @@ export function buildVisitors(scene) {
 
       // Dolphins: after a while in the water they come looking for you
       const g0 = ground(P.pos.x, P.pos.z);
-      if (visit < 0) { if (P.mode === 'swim' && g0 < -3) wait -= dt; if (wait < 0) { visit = 0; anchor.copy(P.pos); from = rnd(6.3); } }
+      if (visit < 0) { if (P.mode === 'swim' && g0 < -3 && g0 > -20) wait -= dt; if (wait < 0) { visit = 0; anchor.copy(P.pos); from = rnd(6.3); } }
       close = 99;
       if (visit >= 0) {
         visit += dt; anchor.lerp(P.pos, dt * .25); const T = visit, IN = 9, STAY = 24, OUT = 10;
         pod.forEach((d, i) => {
           const ease = (k) => k * k * (3 - 2 * k), Rr = T < IN ? lerp(40, 4.2 + i * .7, ease(T / IN)) : T < IN + STAY ? 4.2 + i * .7 + Math.sin(T * .7 + i) * .6 : lerp(4.5, 45, ease(clamp((T - IN - STAY) / OUT)));
-          const a = from + T * (T < IN ? .12 : .32) + i * .75, y = clamp(anchor.y + Math.sin(T * .9 + i * 1.7) * .7 + (i === 2 ? -.3 : 0), ground(anchor.x, anchor.z) + 1, -.7);
+          const a = from + T * (T < IN ? .12 : .32) + i * .75, y = clamp(anchor.y + Math.sin(T * .9 + i * 1.7) * .7 + (i === 2 ? -.3 : 0), Math.max(-8, ground(anchor.x, anchor.z)) + 1, -.7);
           const p = V3(anchor.x + Math.cos(a) * Rr, y, anchor.z + Math.sin(a) * Rr);
           d.m.visible = true; d.prev.copy(d.m.position); d.m.position.copy(p); d.roll = i === 0 && T > IN + 6 && T < IN + 12 ? (T - IN - 6) / 6 * 6.283 : 0; // one rolls over to look at you
           face(d.m, p, d.prev.lengthSq() ? d.prev : p.clone().sub(V3(1, 0, 0)), d.roll); close = Math.min(close, p.distanceTo(P.pos));

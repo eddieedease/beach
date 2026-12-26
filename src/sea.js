@@ -134,7 +134,7 @@ export function buildSea(scene, renderer) {
         float w=1.+2.6*fract(id*.37), L=17.; vec3 P=top-ax*(1.-uv.y)*L+sd*(uv.x-.5)*w*(1.+(1.-uv.y)*.7);
         vUv=uv; vI=pow(.5+.5*sin(uTime*(.35+.3*r.x)+id*2.4),2.)*smoothstep(C*.5,C*.3,length(c-cameraPosition.xz)); vD=length(P-cameraPosition); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
     fragmentShader: `varying vec2 vUv; varying float vI; varying float vD; ${GLSL}
-      void main(){ float x=sin(vUv.x*3.1416); float n=texture2D(uNoise,vec2(vUv.x*.35+vI*.1,uTime*.012)).r; float a=x*x*pow(vUv.y,1.4)*smoothstep(1.,.9,vUv.y)*vI*smoothstep(.25,.75,n)*smoothstep(1.,5.,vD);
+      void main(){ float x=sin(vUv.x*3.1416); float n=texture2D(uNoise,vec2(vUv.x*.35+vI*.1,uTime*.012)).r; float a=x*x*pow(max(vUv.y,0.),1.4)*smoothstep(1.,.9,vUv.y)*vI*smoothstep(.25,.75,n)*smoothstep(1.,5.,vD);
         gl_FragColor=vec4(mix(vec3(.45,.95,.95),uSunCol,.35)*a*.30*uDay,1.); }`,
   }), ns);
   for (let i = 0; i < ns; i++) shaft.setMatrixAt(i, new THREE.Matrix4());
