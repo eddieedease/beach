@@ -64,6 +64,8 @@ SPRING.y = mainland(SPRING.x, SPRING.z);
 export const GROTTO = { ...place(A0 + 2.25, 33), depth: -4.4 };
 // The blue hole: straight out from the water slide, a round shaft in the reef flat
 export const HOLE = { ...place(A0 + 1.3, 80), r: 12, depth: -30 };
+// The old schooner, on deep sand off the lighthouse, and the fruit grove on the west slope
+export const SHIP = { x: 214, z: -6, ry: 1.45 }, GROVE = { x: -46, z: -3 };
 const calmAt = (x, z) => .1 + .9 * sm(5, 15, Math.hypot(x - GROTTO.x, z - GROTTO.z));
 // The water slide on the east beach. Local x points out to sea, z along the shore; run: where the open flume goes after the tower
 export const SLIDE = { ...place(A0 + 1.25, -9), run: [[0, -5.2], [6, -6.6], [11, -3.4], [15, 2.4], [20, 5.2], [26, 1.2], [31, -1.4], [35.5, -1.8]] };

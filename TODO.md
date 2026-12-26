@@ -44,6 +44,9 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Blue hole** straight out from the water slide: the reef stops at a round edge and the wall drops thirty metres, with sea fans, shafts of light, a slow ring of 130 silver jacks and an old anchor on the bottom. Hang still and a humphead wrasse comes to look at you
 - [x] **Gratitude stones** beside the bench on the hilltop: write a word and your stone settles on the cairn with the word on it. Kept only for this visit, like everything else on the island, and never sent anywhere
 - [x] Light shafts under water no longer show bright dashed lines along their edges
+- [x] **A bigger wreck to swim through**: a 26 metre schooner on the sand off the lighthouse. In through the tear in her side, along the hold where light falls through every missing plank, and out at the stern or up through the hatch. Copper sweepers part around you, an old grouper lives in the captain's cabin, and her bell still rings
+- [x] **Fruit grove** on the west slope: mangoes, bananas and papayas to pick and eat, a bench under the trees, and a table where three macaws come down to share your fruit when you are calm. Picked fruit grows back
+- [x] **Geckos, hummingbirds and pelicans**: green geckos on warm rocks that dart off when you rush, hummingbirds at the trumpet flowers that sometimes come to look at you, three pelicans gliding along the bay and diving, and one old pelican on a jetty post
 
 ## Next up
 
@@ -55,16 +58,17 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### On the island
 
-- [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, hummingbirds at the flowers, pelicans diving.
-- [ ] **Fruit grove** — banana and mango trees with fruit to pick. Share it with the parrots.
+- [ ] **More island life** — hermit crabs along the tideline, a sloth in the big trees, bats at dusk.
 
 ### In the sea, all around the island
 
-- [ ] **Bigger wreck to swim through** — light beams through the hull, with fish living inside.
+- [ ] **Mangrove lagoon** — still, shallow water between arching roots, with baby fish, mudskippers and fireflies at dusk.
+- [ ] **Night dive** — a lamp by the jetty, sleeping parrotfish, and plankton that lights up where you move.
 
 ### Mindful moments
 
-_All built. New ideas welcome._
+- [ ] **Lanterns on the water** — at dusk, name a worry, set it on a paper lantern and watch it drift away.
+- [ ] **Stargazing net** — a rope net between two palms, with constellations that slowly draw themselves.
 
 ## Known issues
 
