@@ -27,7 +27,7 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | M | Sound on or off |
 | Esc | Pause, and see what you have found |
 
-Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. A warm current circles the island about fifty metres out: stop swimming and let it carry you all the way round. On the quiet west side, a waterfall pours into a jungle pool you can swim in, and you can walk behind it. Where its stream meets the sea you can kneel and balance river stones into a cairn, one slow breath for each stone, and out on the far side a colony of garden eels comes out of the sand only when you keep still. There are 47 small things to discover. Starlight at the waterline is worth a visit.
+Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. A warm current circles the island about fifty metres out: stop swimming and let it carry you all the way round. On the quiet west side, a waterfall pours into a jungle pool you can swim in, and you can walk behind it. Where its stream meets the sea you can kneel and balance river stones into a cairn, one slow breath for each stone, and out on the far side a colony of garden eels comes out of the sand only when you keep still. On the quiet back beach, facing the sunrise, a driftwood log waits: sit on it and the little waves slow to your breath, up the sand as you breathe in, back as you breathe out. Beyond it a dugong grazes a seagrass meadow and rises now and then to breathe. There are 49 small things to discover. Starlight at the waterline is worth a visit.
 
 ## A happy ecosystem
 
@@ -66,6 +66,8 @@ This bundles `src/` and three.js into `index.html`.
 | `src/falls.js` | The waterfall: rock face, falling water, mist and rainbow, the pool and streams, jungle plants, dragonflies |
 | `src/stones.js` | Stone stacking: the pebble bank and three cairns you build one breath at a time; they are saved |
 | `src/eels.js` | The garden eel colony: eels that lean into the current and hide when you rush |
+| `src/breathe.js` | Breathe with the waves: the driftwood log and the wash that rises and falls with a 4-2-6 breath |
+| `src/dugong.js` | The seagrass meadow and the dugong who grazes it, with her golden trevally |
 | `src/life.js` | The ecosystem: flowers, butterflies, bunnies, whale and friends |
 | `src/grass.js` | The meadow |
 | `src/weather.js` | Clouds, rain, wind and mist |

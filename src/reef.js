@@ -1,6 +1,7 @@
 // Corals, seagrass, a little wreck, and everything that swims.
 import * as THREE from 'three';
 import { EELS } from './eels.js';
+import { MEADOW } from './dugong.js';
 import { tube, A0, U, V3, Mesher, patch, SWAY, scatter, smoothSphere, lumpy, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { hullMesh, spots } from './land.js';
 import { solid, movers } from './collide.js';
@@ -45,7 +46,7 @@ function corals(scene) {
     const out = [], hubs = Array.from({ length: Math.ceil(n / 9) }, () => [rnd() < .35 ? A0 + rnd(-.62, .62) : rnd(6.283), rnd(s0, Math.min(s1, 105))]); HUBS.push(...hubs);
     for (let i = 0; i < n * 14 && out.length < n; i++) {
       const h = pick(hubs), c = at(...h), r = Math.sqrt(rnd()) * 9, a = rnd(6.283), x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r, y = ground(x, z);
-      if (y > (o.top ?? -1.6) || shore(x, z) < s0 - 8 || Math.hypot(x - EELS.x, z - EELS.z) < EELS.r + 3) continue; // the garden eels need open sand
+      if (y > (o.top ?? -1.6) || shore(x, z) < s0 - 8 || Math.hypot(x - EELS.x, z - EELS.z) < EELS.r + 3 || Math.hypot(x - MEADOW.x, z - MEADOW.z) < MEADOW.r * 1.3) continue; // the garden eels need open sand
       const s = Math.min(rnd(...sc), (-y - .5) / 1.25); if (s < .25) continue; out.push({ p: [x, y - .04 * s, z], ry: rnd(6.28), rx: rnd(-.12, .12), rz: rnd(-.12, .12), s, c: pick(cols) });
     } return out;
   };

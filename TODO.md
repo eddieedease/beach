@@ -16,6 +16,8 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Move stick on touch screens**: a soft ring in the bottom-left corner shows where to put your thumb. It moves to wherever you touch, and its knob follows your push
 - [x] **Stone stacking** on the pebble bank where the waterfall stream meets the sea: kneel at one of three flat rocks and a river stone rises as you breathe in (4 s) and settles as you breathe out (6 s). Look around and it waits. Nine stones make a cairn, and your cairns are saved
 - [x] **Garden eels** on open sand off the north-east side, in the warm current: 150 eels lean into the flow and pick at drifting plankton. Rush and they drop into the sand in a ripple; keep still and they come back out, the far ones first
+- [x] **Breathe with the waves** on the back beach, facing the sunrise: sit on a driftwood log and the wash at your feet follows a calm breath, sliding up the sand for 4 s, resting for 2, slipping back for 6, leaving wet sand that slowly dries. The sound of the wash follows it. Nothing counts on screen
+- [x] **Dugong in a seagrass meadow** on the far side: she grazes nose-down along a slow loop, three golden trevally ride ahead of her, and every minute or so she rises to breathe. Rush at her and she moves off; float quietly beside her and she lets you stay
 
 ## Next up
 
@@ -38,7 +40,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### In the sea, all around the island
 
-- [ ] ★ **Seagrass meadow with a dugong** — on the far side, a gentle sea cow grazes slowly and lets you float alongside.
 - [ ] **Manta cleaning station** — a coral bommie where mantas circle slowly while small fish clean them.
 - [ ] **Bait ball** — a big school of silver fish that moves as one and parts around you.
 - [ ] **Octopus den** — an octopus that changes colour, hides, and sometimes peeks out at you.
@@ -50,7 +51,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### Mindful moments
 
-- [ ] ★ **Breathe with the waves** — a spot where the surf slows to your breathing rhythm (in 4, hold, out 6), shown softly in the water rather than on screen.
 - [ ] ★ **Break timer** — choose 3, 5 or 10 minutes. When the time is up, the day eases into a gentle sunset and a soft chime invites you back to work.
 - [ ] **Gratitude stones** — write a word, place a stone on the cairn. Kept locally.
 - [ ] **Sunrise deck** — a wooden deck facing the dawn, for stretching or just sitting.
