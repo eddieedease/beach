@@ -37,6 +37,9 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Bamboo grove** in the north-east meadow: 330 stems that sway, rustle and creak, a winding stone path, a flat stone to sit on and look up, and bamboo chimes that ring in the wind or when you walk past
 - [x] **Pufferfish** on the reefs: curious if you are slow, a ball of spines if you are not. And you can hear the **parrotfish** crunching coral
 - [x] **Outdoor shower** under the palm by the jetty
+- [x] **Paddle board** moored beside the end of the jetty: paddle towards where you look, glide, rock with the swell, and go all the way round the island in about six minutes. Leave it far away and it finds its way back to the jetty
+- [x] **Lighthouse** on the south-east shore: 51 spiral stairs past little windows, a keeper's log, an open gallery with a view of the whole island, and a slow beam over the sea at night
+- [x] **More island life**: an old tortoise in the meadow who stretches his neck to be scratched, herons that fish in the shallows and fly on when you rush, and frogs that sing round the pool at night and fall silent when you come too fast
 
 ## Next up
 
@@ -48,9 +51,8 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### On the island
 
-- [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, a slow old tortoise, hummingbirds at the flowers, herons fishing in the shallows, pelicans diving, frogs singing by the pool at night.
+- [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, hummingbirds at the flowers, pelicans diving.
 - [ ] **Fruit grove** — banana and mango trees with fruit to pick. Share it with the parrots.
-- [ ] **Lighthouse** — a small lighthouse on a point, with stairs to climb. Its beam sweeps over the sea at night.
 
 ### In the sea, all around the island
 
@@ -61,7 +63,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 - [ ] **Gratitude stones** — write a word, place a stone on the cairn. Kept locally.
 - [ ] **Sunrise deck** — a wooden deck facing the dawn, for stretching or just sitting.
-- [ ] **Paddle board or kayak** — paddle slowly around the island at golden hour.
 
 ## Known issues
 

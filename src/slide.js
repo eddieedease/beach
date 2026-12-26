@@ -9,10 +9,10 @@ const gloss = (o = {}) => new THREE.MeshPhongMaterial({ vertexColors: true, side
 const box = new THREE.BoxGeometry(1, 1, 1), rod = new THREE.CylinderGeometry(1, 1, 1, 10), UP = V3(0, 1, 0), DOWN = V3(0, -1, 0);
 const WOOD = ['#a58a68', '#94795a', '#b39a78', '#8b7356'], POST = '#7b5c3c', STEEL = '#cfd8da';
 const RAD = .58, RISE = .2, TURN = .2094, G = 9.8, DRAG = .016, ROLL = .12; // tube radius, stair rise, angle per stair; slide friction
-const pol = (r, a, y) => V3(Math.cos(a) * r, y, Math.sin(a) * r);
+export const pol = (r, a, y) => V3(Math.cos(a) * r, y, Math.sin(a) * r);
 
 // A curved slab between two radii and two angles: stair treads and deck boards
-function wedge(M, r0, r1, a0, a1, y0, y1, color, seg = 2) {
+export function wedge(M, r0, r1, a0, a1, y0, y1, color, seg = 2) {
   for (let k = 0; k < seg; k++) {
     const p = a0 + (a1 - a0) * k / seg, q = a0 + (a1 - a0) * (k + 1) / seg;
     M.quad(pol(r0, p, y1), pol(r1, p, y1), pol(r1, q, y1), pol(r0, q, y1), color, undefined, UP);
@@ -23,7 +23,7 @@ function wedge(M, r0, r1, a0, a1, y0, y1, color, seg = 2) {
   for (const a of [a0, a1]) M.quad(pol(r0, a, y0), pol(r1, a, y0), pol(r1, a, y1), pol(r0, a, y1), color);
 }
 // A round beam from A to B
-const beam = (M, A, B, w, color) => {
+export const beam = (M, A, B, w, color) => {
   const d = B.clone().sub(A), q = new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
   M.add(rod, { matrix: new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(.5), q, V3(w, d.length(), w)), color });
 };
