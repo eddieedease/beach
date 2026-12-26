@@ -14,6 +14,8 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **The warm current**: a 1 km loop round the island, about 50 m out. Stop swimming and it carries you, gently keeping you in its middle, past the reef, the jetty end, the wreck and the slide (a whole lap takes about 12 minutes). You can see it as a wandering line of broken foam with frangipani flowers and leaves drifting along; under water, specks stream past. A turtle rides it all the way round. It slows over shallow reef. Two new discoveries.
 - [x] **Waterfall and jungle pool** on the quiet west side: a stream on a rocky terrace pours 6.6 m over a lip of dark, mossy rock into a pool about 2 m deep. Walk along the stone ledge behind the falling water, swim in the pool (it has its own water level, green light and caustics), or sit on the rock by it and listen. A second stream winds down to the beach in little rapids, with stepping stones. Around it: bananas, tree ferns, ferns, elephant ears, heliconias, vines and big shady trees, and dragonflies over the water. Mist where the water lands shows a rainbow in the morning from the inland side, and in the afternoon from the front bank. The roar of the falls and the babble of the streams. Four new discoveries.
 - [x] **Move stick on touch screens**: a soft ring in the bottom-left corner shows where to put your thumb. It moves to wherever you touch, and its knob follows your push
+- [x] **Stone stacking** on the pebble bank where the waterfall stream meets the sea: kneel at one of three flat rocks and a river stone rises as you breathe in (4 s) and settles as you breathe out (6 s). Look around and it waits. Nine stones make a cairn, and your cairns are saved
+- [x] **Garden eels** on open sand off the north-east side, in the warm current: 150 eels lean into the flow and pick at drifting plankton. Rush and they drop into the sand in a ripple; keep still and they come back out, the far ones first
 
 ## Next up
 
@@ -27,7 +29,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 - [ ] ★ **Tide pools** — rock pools on a rocky point. Crouch to look closer: starfish, hermit crabs, anemones that close when you come near, tiny fish.
 - [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, a slow old tortoise, hummingbirds at the flowers, herons fishing in the shallows, pelicans diving, frogs singing by the pool at night.
-- [ ] **Stone stacking** — balance pebbles into a cairn on the beach. A small, quiet act of focus. Your cairns stay.
 - [ ] **Zen sand garden** — rake patterns into the sand by the hut. The tide slowly smooths them away again.
 - [ ] **Fruit grove** — banana and mango trees with fruit to pick. Share it with the parrots.
 - [ ] **Lighthouse** — a small lighthouse on a point, with stairs to climb. Its beam sweeps over the sea at night.
@@ -38,7 +39,6 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 ### In the sea, all around the island
 
 - [ ] ★ **Seagrass meadow with a dugong** — on the far side, a gentle sea cow grazes slowly and lets you float alongside.
-- [ ] ★ **Garden eels** — a sandy slope full of eels that hide when you rush and come out when you stay still. Stillness is rewarded.
 - [ ] **Manta cleaning station** — a coral bommie where mantas circle slowly while small fish clean them.
 - [ ] **Bait ball** — a big school of silver fish that moves as one and parts around you.
 - [ ] **Octopus den** — an octopus that changes colour, hides, and sometimes peeks out at you.

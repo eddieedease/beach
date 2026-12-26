@@ -27,7 +27,7 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | M | Sound on or off |
 | Esc | Pause, and see what you have found |
 
-Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. A warm current circles the island about fifty metres out: stop swimming and let it carry you all the way round. On the quiet west side, a waterfall pours into a jungle pool you can swim in, and you can walk behind it. There are 45 small things to discover. Starlight at the waterline is worth a visit.
+Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. A warm current circles the island about fifty metres out: stop swimming and let it carry you all the way round. On the quiet west side, a waterfall pours into a jungle pool you can swim in, and you can walk behind it. Where its stream meets the sea you can kneel and balance river stones into a cairn, one slow breath for each stone, and out on the far side a colony of garden eels comes out of the sand only when you keep still. There are 47 small things to discover. Starlight at the waterline is worth a visit.
 
 ## A happy ecosystem
 
@@ -64,6 +64,8 @@ This bundles `src/` and three.js into `index.html`.
 | `src/slide.js` | The slide tower, its tunnel and flume, and the path you ride |
 | `src/current.js` | The warm current round the island: its path, foam, drifting flowers and specks |
 | `src/falls.js` | The waterfall: rock face, falling water, mist and rainbow, the pool and streams, jungle plants, dragonflies |
+| `src/stones.js` | Stone stacking: the pebble bank and three cairns you build one breath at a time; they are saved |
+| `src/eels.js` | The garden eel colony: eels that lean into the current and hide when you rush |
 | `src/life.js` | The ecosystem: flowers, butterflies, bunnies, whale and friends |
 | `src/grass.js` | The meadow |
 | `src/weather.js` | Clouds, rain, wind and mist |

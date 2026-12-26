@@ -17,6 +17,7 @@ export function makeAudio() {
     lantern() { puff(420, 1.4, .1, 'lowpass'); if (c) [392, 523.25, 783.99].forEach((f, i) => pluck(f, .035, .25 + i * .22)); },
     munch() { puff(1900, .12, .06); if (c) [659.25, 880].forEach((f, i) => pluck(f, .025, .1 + i * .1)); }, sow() { puff(3400, .3, .035); if (c) for (let i = 0; i < 4; i++) pluck(PENTA[4 + Math.floor(Math.random() * 6)], .028, .15 + i * .13); },
     slide(v) { slideV = v; },
+    clack(v = 1) { puff(2600, .05, .14 * v); puff(1200, .09, .09 * v, 'lowpass'); }, // stone settling on stone
     falls(roar, brook) { roarV = roar; brookV = brook; }, // the waterfall and its streams // rushing water while you ride the slide
     blow() { puff(1100, 1.8, .16); },
     purr() { if (!c) return; const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), d = c.createGain(), v = c.createGain(); s.buffer = nb; s.loop = true; f.type = 'lowpass'; f.frequency.value = 260; o.frequency.value = 23; d.gain.value = .5; g.gain.value = .5; v.gain.setValueAtTime(0, t); for (let i = 0; i < 4; i++) { v.gain.linearRampToValueAtTime(.55, t + i * 1.1 + .5); v.gain.linearRampToValueAtTime(.12, t + i * 1.1 + 1.1); } v.gain.linearRampToValueAtTime(0, t + 4.8); o.connect(d).connect(g.gain); s.connect(f).connect(g).connect(v).connect(tone); s.start(t); o.start(t); s.stop(t + 5); o.stop(t + 5); },
