@@ -23,6 +23,7 @@ import { buildBreathe } from './breathe.js';
 import { buildDugong } from './dugong.js';
 import { buildTidePools } from './tidepools.js';
 import { buildMantas } from './mantas.js';
+import { buildVisitors } from './visitors.js';
 import { makeAudio } from './audio.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('canvas'), body = document.body;
@@ -35,7 +36,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
+const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), visitors = buildVisitors(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
@@ -69,7 +70,7 @@ function resize() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; l
 // ---- Player ---------------------------------------------------------------
 const [sx, sz] = at(A0, -8.5), P = { pos: V3(sx, ground(sx, sz) + 1.65, sz), vel: V3(), yaw: Math.PI + .12, pitch: -.03, mode: 'walk', bob: 0, seat: null, from: V3(), sit: 0 };
 addEventListener('resize', resize); resize();
-const K = {}, joy = { x: 0, y: 0 }; let playing = false, started = false, t = 20, breath = 3, stepD = 0, left = false, wasUnder = false, tour = 0, maskOn = false, maskT = 0;
+const K = {}, joy = { x: 0, y: 0 }; let playing = false, started = false, t = 20, breath = 3, stepD = 0, left = false, wasUnder = false, tour = 0, maskOn = false, maskT = 0, surfT = 0;
 const flowV = V3(), flowB = V3(), EYE = 1.65, fwd = V3(), right = V3(), want = V3(), wash = V3(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function floorAt(x, z, y) {
@@ -163,6 +164,8 @@ const FINDS = [
   ['Rain on the thatch', () => U.uRain.value > .4 && !!P.seat && sky.sheltered(P.pos), 'Rain on the thatch, and nowhere you need to be.'],
   ['Morning mist', () => U.uMist.value > .6 && !isU() && U.uSun.value.y < .45, 'Mist, lying on the water like a blanket.'],
   ['Bodysurfing', () => P.surf > .5, 'The wave carried you all the way in. Again?'],
+  ['A reef shark', () => false, 'A blacktip reef shark, shy and graceful. It keeps its distance.'],
+  ['Dolphins came to play', () => false, 'A pod of dolphins swam circles round you, one rolling over to look.'],
   ['Life in a tide pool', () => false, 'Anemones, a hermit crab, little fish: a whole world in a puddle of sea.'],
   ['Mantas at the cleaning station', () => false, 'Mantas circling the cleaning station. One came to look at you.'],
   ['Breathing with the sea', () => false, 'Six slow breaths with the waves. In as they come, out as they go.'],
@@ -269,15 +272,15 @@ function frame(now) {
 function step(dt) {
   if (playing) move(dt); else if (!started) { tour += dt; P.yaw = Math.PI + .12 + Math.sin(tour * .09) * .28; }
   const p = P.pos, W = Math.max(waveH(p.x, p.z, t), freshAt(p.x, p.z)), under = p.y < W - .02;
-  // The mask slides down off your forehead as you go under, stays on while you swim, and comes off once you walk out
-  if (under) maskOn = true; else if (P.seat || (P.mode === 'walk' && W - floorAt(p.x, p.z, p.y) < .7)) maskOn = false;
+  // The mask slides down as you dive under, and back up onto your forehead once your head has been above the water a moment
+  if (under) { maskOn = true; surfT = 0; } else if ((surfT += dt) > .5) maskOn = false;
   maskT = clamp(maskT + (maskOn ? dt / .6 : -dt / .75)); lens.uniforms.uS.value = (1 - maskT) ** 3; lens.uniforms.uM.value = maskT > 0 ? 1 : 0;
   cam.position.copy(p); if (P.mode === 'walk' && !calm && !P.seat) cam.position.y += Math.sin(P.bob * 4.2) * .022;
   cam.rotation.set(P.pitch, P.yaw, P.ride ? P.ride.roll : P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? Math.sin(t * .8) * P.seat.sway * .2 : 0);
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
-  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
+  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); visitors.update(dt, t, P, isU(), find, say); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
   life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music, U.uRain.value, sky.sheltered(p), U.uWind.value);
   grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
@@ -290,4 +293,4 @@ function step(dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { slide, current, falls, stones, eels, breathe, dugong, pools, mantas, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };

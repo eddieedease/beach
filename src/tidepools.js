@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { A0, U, GLSL, V3, at, ground, patch, lumpy, Mesher, rnd, clamp, lerp } from './core.js';
 import { spots } from './land.js';
+import { fishGeo } from './reef.js';
+import { turbanGeo, crabGeo, starGeo } from './models.js';
 
 export const POOLS = (() => { const a = A0 + 1.85, [x, z] = at(a, -1); return { a, x, z }; })();
 const LIST = [[0, 0, 1.15], [2.4, -.9, .75], [-2.3, -.6, .85], [1, 2.1, .6], [-1.2, 2.3, .55]]; // along the shore, up the beach, radius
@@ -55,28 +57,29 @@ export function buildTidePools(scene) {
 
   // ---- Who lives here ----
   const life = new THREE.Group(); scene.add(life);
-  const star = (() => { const s = new THREE.Shape(); for (let k = 0; k <= 10; k++) { const a = k / 10 * 6.283, r = k % 2 ? .035 : .1; s[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
-    return new THREE.ExtrudeGeometry(s, { depth: .012, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 }).rotateX(-Math.PI / 2); })();
+  const starCols = [['#e8662c', '#ffd2a0'], ['#7a4fc0', '#d9c2ff'], ['#2f6fd0', '#bfe0ff'], ['#d84a5a', '#ffd0d0']], stars = starCols.map(([a, b]) => starGeo(a, b)), vc = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const fishMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { key: 'poolfish', vert: 'float tl=smoothstep(.35,-.75,position.x); transformed.z+=sin(uTime*11.+ph+position.x*4.5)*tl*.12;' });
+  const goby = fishGeo({ S: 10, R: 8, H: .2, W: .16, nose: .7, dorsal: .45, fork: 0, tail: '#c9b48a', fin: '#d8c7a0', paint: (u, v) => (Math.sin(u * 30) > .5 && v > -.3 ? '#6e5a3c' : v < -.4 ? '#efe6d2' : '#b59a6e') }), blenny = fishGeo({ S: 10, R: 8, H: .16, W: .14, nose: .75, dorsal: .3, fork: 0, tail: '#8fb0b8', fin: '#7fa0a8', paint: (u, v) => (v < -.3 ? '#e8eef0' : Math.sin(u * 22 + v * 4) > .6 ? '#3e5a66' : '#8aa8b2') });
+  const shellG = turbanGeo(), crabG = crabGeo(), hermitShell = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), hermitBody = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#ff9a7a' });
   const lam = (c, e = '#000') => new THREE.MeshLambertMaterial({ color: c, emissive: e });
   const anemones = [], crabs = [], fish = [];
-  const tent = (() => { const M = new Mesher(), c = new THREE.ConeGeometry(.008, .09, 4).translate(0, .045, 0);
-    for (let k = 0; k < 22; k++) { const a = k / 22 * 6.283 * 2.618, r = .02 + (k / 22) * .035; M.add(c, { pos: [Math.cos(a) * r, 0, Math.sin(a) * r], rot: [Math.sin(a) * (.4 + r * 10), 0, -Math.cos(a) * (.4 + r * 10)], color: '#ffffff' }); }
+  const tent = (() => { const M = new Mesher(), c = new THREE.CylinderGeometry(.0025, .0055, .08, 5).translate(0, .04, 0), tipG = new THREE.SphereGeometry(.004, 5, 4);
+    for (let k = 0; k < 44; k++) { const a = k / 44 * 6.283 * 2.618, r = .015 + (k / 44) * .038; M.add(c, { pos: [Math.cos(a) * r, 0, Math.sin(a) * r], rot: [Math.sin(a) * (.4 + r * 10), 0, -Math.cos(a) * (.4 + r * 10)], color: '#ffffff' }); }
     return M.build(); })();
   for (const p of pools) {
     const inside = (m = .15) => { const a = rnd(6.283), d = Math.sqrt(rnd()) * (p.r - m); return V3(p.c.x + Math.cos(a) * d, p.floor, p.c.z + Math.sin(a) * d); };
-    for (let k = 0; k < (p.i ? 1 : 2); k++) { const m = new THREE.Mesh(star, lam(['#e8662c', '#7a4fc0', '#2f6fd0', '#d84a5a'][(p.i + k) % 4])); m.position.copy(inside(.25)).y += .012; m.rotation.y = rnd(6.3); m.scale.setScalar(rnd(.8, 1.3)); life.add(m); }
+    for (let k = 0; k < (p.i ? 1 : 2); k++) { const m = new THREE.Mesh(stars[(p.i + k) % 4], vc); m.position.copy(inside(.25)); m.rotation.y = rnd(6.3); m.scale.setScalar(rnd(.08, .12)); life.add(m); }
     for (let k = 0; k < Math.round(p.r * 4); k++) { // anemones cling to the rim, where the rock meets the floor
       const a = rnd(6.283), d = p.r * rnd(.75, .92), g = new THREE.Group(), col = ['#4fb08a', '#d5577a', '#e8a04a', '#8fd06a'][k % 4];
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(.035, .04, .05, 10).translate(0, .025, 0), lam(col)); const t = new THREE.Mesh(tent, lam(col, '#101010')); t.position.y = .05;
       g.add(stem, t); g.position.set(p.c.x + Math.cos(a) * d, p.floor, p.c.z + Math.sin(a) * d); g.scale.setScalar(rnd(.8, 1.4)); life.add(g); anemones.push({ g, t, open: 1, ph: rnd(6) });
     }
-    if (p.i < 3) { // a hermit crab in a borrowed spiral shell
-      const g = new THREE.Group(), sh = new THREE.Mesh(new THREE.ConeGeometry(.045, .1, 10, 3).rotateZ(Math.PI / 2 + .3), lam('#d9c6a5')), body = new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), lam('#d4483a'));
-      sh.position.set(-.02, .035, 0); body.position.set(.04, .02, 0); const legs = new THREE.Group();
-      for (let k = 0; k < 6; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .05, 4), lam('#c8402f')); l.position.set(.03 + (k % 3) * .012, .012, (k < 3 ? 1 : -1) * .025); l.rotation.x = (k < 3 ? 1 : -1) * 1.1; legs.add(l); }
+    if (p.i < 3) { // a hermit crab in a borrowed spiral shell, legs and claws out of the opening
+      const g = new THREE.Group(), sh = new THREE.Mesh(shellG, hermitShell), body = new THREE.Mesh(crabG, hermitBody), legs = new THREE.Group();
+      sh.scale.setScalar(.1); sh.rotation.y = Math.PI; sh.position.set(-.005, 0, 0); body.scale.setScalar(.36); body.rotation.y = Math.PI / 2; body.position.set(.03, -.012, 0);
       g.add(sh, body, legs); g.position.copy(inside(.3)); life.add(g); crabs.push({ g, body, legs, p, to: inside(.3), out: 1, ry: rnd(6.3) });
     }
-    for (let k = 0; k < 3 + p.i % 3; k++) { const m = new THREE.Mesh(new THREE.ConeGeometry(.012, .07, 5).rotateX(Math.PI / 2), lam(k % 2 ? '#9fb7c0' : '#c9b48a')); const s = inside(.2); s.y = lerp(p.floor, p.water, rnd(.3, .7)); m.position.copy(s); life.add(m); fish.push({ m, p, to: s.clone(), wait: rnd(3), home: s.clone() }); }
+    for (let k = 0; k < 3 + p.i % 3; k++) { const m = new THREE.Group(), fm = new THREE.Mesh(k % 2 ? blenny : goby, fishMat); fm.rotation.y = -Math.PI / 2; fm.scale.setScalar(rnd(.055, .075)); m.add(fm); const s = inside(.2); s.y = lerp(p.floor, p.water, rnd(.3, .7)); m.position.copy(s); life.add(m); fish.push({ m, p, to: s.clone(), wait: rnd(3), home: s.clone() }); }
   }
   // An urchin or two in the shady side of the big pool
   for (let k = 0; k < 2; k++) { const p = pools[0], u = new THREE.Mesh(new THREE.IcosahedronGeometry(.05, 1), lam('#2a1a2e')), M = new Mesher(), sp = new THREE.CylinderGeometry(.002, .004, .14, 3);

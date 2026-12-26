@@ -85,7 +85,7 @@ const mat2 = (c = '#fff') => patch(new THREE.MeshLambertMaterial({ color: c }), 
 
 // ---- Fish ----
 // Body is lofted along +x; `paint(u,v)` gets length (0 nose..1 tail) and height (-1..1).
-function fishGeo({ H, W = .3, paint, tail = '#fff', fin = '#fff', dorsal = .35, fork = .5, nose = .55, S = 14, R = 12 }) {
+export function fishGeo({ H, W = .3, paint, tail = '#fff', fin = '#fff', dorsal = .35, fork = .5, nose = .55, S = 14, R = 12 }) {
   const M = new Mesher(), prof = (u) => H * (Math.pow(Math.sin(Math.PI * Math.pow(clamp(u * .97 + .015), nose + .12)), .75) * .94 + .05 + .05 * u);
   const P = (i, j) => { const u = i / S, a = j / R * 6.2832, h = prof(u); return V3(.5 - u, Math.sin(a) * h, Math.cos(a) * h * W / H * (1 - u * .6)); };
   const N = (i, j) => { const a = j / R * 6.2832, sl = (prof(clamp((i + .5) / S)) - prof(clamp((i - .5) / S))) * S; return V3(sl * .8, Math.sin(a), Math.cos(a) * 1.6).normalize(); };

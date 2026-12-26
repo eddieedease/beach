@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { A0, V3, at, ground, patch, rnd, clamp, lerp } from './core.js';
 import { spots } from './land.js';
+import { fishGeo } from './reef.js';
 
 export const MEADOW = (() => { const a = A0 + 2.7, [x, z] = at(a, 34); return { a, x, z, r: 15 }; })();
 const SURF = 85; // seconds between breaths
@@ -46,7 +47,7 @@ export function buildDugong(scene) {
   for (const s of [-1, 1]) { const f = new THREE.Mesh(fl, mat); f.position.set(s * .38, -.14, .72); f.rotation.set(0, s * .5, s * -.5); f.name = 'flip'; f.userData.s = s; dug.add(f); }
   dug.scale.setScalar(1.05); scene.add(dug);
   // Three little golden trevally that ride the water just ahead of her
-  const tg = new THREE.ConeGeometry(.035, .16, 6).rotateX(Math.PI / 2).scale(.6, 1.3, 1), tm = new THREE.MeshLambertMaterial({ color: '#f2c94a', emissive: '#3a2a00' });
+  const tg = fishGeo({ S: 10, R: 8, H: .3, W: .1, nose: .55, dorsal: .3, fork: .8, tail: '#e8b830', fin: '#f0c840', paint: (u, v) => (u > .15 && u < .8 && Math.sin(u * 40) > .6 && v > 0 ? '#3a3a30' : v < -.3 ? '#fff3c8' : '#f2c94a') }).rotateY(-Math.PI / 2).scale(.2, .2, .2), tm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#2a1e00' });
   const trev = [0, 1, 2].map((i) => { const m = new THREE.Mesh(tg, tm); scene.add(m); return { m, o: V3(rnd(-.3, .3), rnd(-.15, .1), rnd(1.6, 2.1)), p: rnd(6) }; });
 
   // ---- Where she goes: a slow wandering loop through the meadow ----

@@ -21,6 +21,11 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Tide pools** on a shelf of dark rock on the south-east shore: five pools with clear rippling water, starfish, urchins, anemones that fold in when you rush, hermit crabs that hide in their shells and little fish that dart under the rim. Kneel by the big pool and keep still and it all comes back out
 - [x] **Manta cleaning station** in the current off the west side: a coral-crusted bommie with a cloud of cleaner wrasse, and three mantas looping slowly over it. Hang still nearby and their loops drift out over you, close enough to see the spots on their bellies
 - [x] **Every visit is fresh**: nothing is saved between reloads, so discoveries (and cairns, castle and planting) start over each time
+- [x] **Tidy-up for realism**: grass has a second, wider layer further out and blends into the meadow colour, so there is no line where it ends; bushes and beach grass shrink away smoothly instead of popping in by blocks
+- [x] **Better small models**: a sculpted ghost crab with jointed legs and eye stalks, a curled tabby cat with closed eyes and a wrapped tail, a softer rabbit, a turban shell, a ribbed scallop and a domed starfish. The tide pool fish, hermit crabs and the dugong's trevally are real little fish and crabs now
+- [x] **Mask only while diving**: it slides on as you go under and back up as soon as your head is above water
+- [x] **Bunnies stay dry**: they no longer hop into the waterfall pool, streams, spring or tide pools
+- [x] **Blacktip reef sharks** patrol four reefs and bend away if you come close; **a dolphin pod** finds you after a while under water and circles you slowly, one rolling over to look
 
 ## Next up
 

@@ -1,5 +1,6 @@
 // Terrain, palms, plants, rocks, jetty, camp and the small things to find on land.
 import * as THREE from 'three';
+import { crabGeo, turbanGeo, scallopGeo, starGeo } from './models.js';
 import { solid } from './collide.js';
 import { tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
 
@@ -103,8 +104,11 @@ const CLEAR = [[...at(A0, -10), 6], [...at(A0 + .07, -13), 6], [...at(A0 + .22, 
   [SLIDE.x, SLIDE.z, 8.5], ...SLIDE.run.map(([x, z]) => [...SLIDE.w(x, z), 3.5]), ...FALLS.clear]; // the slide tower and the ground under its flume
 export const crowded = (x, z, pad = 0) => CLEAR.some((t) => Math.hypot(t[0] - x, t[1] - z) < t[2] + pad);
 function plants(scene) {
-  const leafMat = patch(std({ side: THREE.DoubleSide }), { vert: SWAY, key: 'leaf', frag: `float leaf=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r); vec4 lk=texture2D(uNoise,vec2(vL.x+vL.z,vL.y*2.4)*1.3);
-    diffuseColor.rgb*=mix(vec3(.66,.67,.70)*(.50+.6*lk.r+.5*lk.g),vec3(.74,.74,.58)*(.75+.5*texture2D(uNoise,vL.xz*.8+vW.xz*.05).r),leaf); totalEmissiveRadiance+=leaf*through(diffuseColor.rgb*vec3(1.1,1.15,.6),vW); { vec3 v=normalize(cameraPosition-vW), h=normalize(v+uSun); totalEmissiveRadiance+=leaf*uLight*uDay*.045*pow(max(h.y,0.),18.); }` });
+  const LEAF = `float leaf=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r); vec4 lk=texture2D(uNoise,vec2(vL.x+vL.z,vL.y*2.4)*1.3);
+    diffuseColor.rgb*=mix(vec3(.66,.67,.70)*(.50+.6*lk.r+.5*lk.g),vec3(.74,.74,.58)*(.75+.5*texture2D(uNoise,vL.xz*.8+vW.xz*.05).r),leaf); totalEmissiveRadiance+=leaf*through(diffuseColor.rgb*vec3(1.1,1.15,.6),vW); { vec3 v=normalize(cameraPosition-vW), h=normalize(v+uSun); totalEmissiveRadiance+=leaf*uLight*uDay*.045*pow(max(h.y,0.),18.); }`;
+  const leafMat = patch(std({ side: THREE.DoubleSide }), { vert: SWAY, key: 'leaf', frag: LEAF });
+  // Plants that only draw nearby shrink into the ground over their last stretch, so there is no line where they start
+  const fadeLeaf = (key, far) => patch(std({ side: THREE.DoubleSide }), { vert: SWAY + `{ transformed*=smoothstep(${far.toFixed(1)},${(far * .72).toFixed(1)},distance(cameraPosition.xz,org.xz)); }`, key, frag: LEAF });
   const V = [0, 1, 2].map((k) => palmVariant(k)), lists = [[], [], []], taken = [];
   const put = (x, z, k, ry, s) => {
     lists[k].push({ p: [x, ground(x, z), z], ry, s, rx: rnd(-.05, .05) }); taken.push([x, z]);
@@ -149,7 +153,7 @@ function plants(scene) {
     if (Math.hypot(x, z) < 9 || n < .47 || crowded(x, z)) continue;
     L[Math.floor(rnd(4))].push({ p: [x, ground(x, z) - .05, z], ry: rnd(6.28), s: rnd(.6, 1.35) });
   }
-  kinds.forEach((g, i) => scene.add(scatter(g, leafMat, L[i], { far: 110 })));
+  const bushMat = fadeLeaf('bush', 120); kinds.forEach((g, i) => scene.add(scatter(g, bushMat, L[i], { far: 122, cell: 24 })));
 
   // Beach grass
   const G = new Mesher();
@@ -163,7 +167,7 @@ function plants(scene) {
     gl.push({ p: [x, ground(x, z), z], ry: rnd(6.28), s: rnd(.7, 1.4) });
   }
   for (let i = 0; i < 260; i++) { const a = rnd(6.283), r = 2 + Math.sqrt(rnd()) * 11, x = ISLE.x + Math.cos(a) * r, z = ISLE.z + Math.sin(a) * r; gl.push({ p: [x, ground(x, z), z], ry: rnd(6.28), s: rnd(.6, 1.2) }); }
-  scene.add(scatter(G.build(), leafMat, gl, { cast: false, far: 55 }));
+  scene.add(scatter(G.build(), fadeLeaf('tuft', 85), gl, { cast: false, far: 87, cell: 20 }));
   return { V };
 }
 
@@ -275,16 +279,10 @@ function fire(scene) {
 
 function treasuresOnSand(scene) {
   // Shells, starfish and a message in a bottle along the tide line
-  const spiral = new Mesher();
-  for (let i = 0; i < 15; i++) { const t = i / 15; spiral.add(new THREE.SphereGeometry(1, 9, 7), { pos: [t * 1.5 + Math.cos(i * 1.1) * .25 * (1 - t), .3 + Math.sin(i * 1.1) * .22 * (1 - t), Math.sin(i * 1.5) * .1], scale: .52 * (1 - t) + .06, color: i % 2 ? '#fff0df' : '#f0b89a' }); }
-  const fan = new Mesher();
-  for (let i = 0; i < 11; i++) { const a = (i / 10 - .5) * 2.1, b = ((i + 1) / 10 - .5) * 2.1, h = i % 2 ? .12 : .2, k = (i + 1) % 2 ? .2 : .12; const R = (t, r, y) => V3(Math.sin(t) * r, y, Math.cos(t) * r), ya = h + .26, yb = k + .26; fan.tri(V3(0, .1, 0), R(b, .55, yb), R(a, .55, ya), ['#fff3ea', '#f6b8a4', '#f9d3c4']); fan.quad(R(a, .55, ya), R(b, .55, yb), R(b, 1, k - .1), R(a, 1, h - .1), ['#f9d3c4', '#f6b8a4', '#f4a08a', '#f7c4b0']); }
-  const star = new Mesher();
-  for (let i = 0; i < 5; i++) { const a = i * 1.2566, b = a + .628, c = a - .628, T = V3(Math.cos(a), .04, Math.sin(a)), O = V3(0, .26, 0), B = V3(Math.cos(b) * .36, .05, Math.sin(b) * .36), C = V3(Math.cos(c) * .36, .05, Math.sin(c) * .36); star.tri(O, B, T, ['#ffb070', '#e8703a', '#ee7d42']); star.tri(O, T, C, ['#ffb070', '#ee7d42', '#e8703a']); }
   const mat = patch(std({ side: THREE.DoubleSide }), { key: 'shell' });
   const mk = (n, s0, s1, a0, a1) => Array.from({ length: n }, () => { const [x, z] = at(rnd(6.283), rnd(a0, a1)); return { p: [x, ground(x, z) + .005, z], ry: rnd(6.28), s: rnd(s0, s1), c: pick(['#ffffff', '#ffe9dc', '#f3dccf']) }; });
-  scene.add(scatter(spiral.build(), mat, mk(60, .05, .1, -7, 3), { far: 30 }), scatter(fan.build(), mat, mk(170, .05, .11, -8, 4), { far: 30 }));
-  const st = mk(26, .13, .2, -4, 5), sb = mk(40, .16, .3, 25, 110); scene.add(scatter(star.build(), mat, [...st, ...sb], { far: 40 }));
+  scene.add(scatter(turbanGeo(), mat, mk(60, .06, .11, -7, 3), { far: 30 }), scatter(scallopGeo(), mat, mk(170, .06, .12, -8, 4), { far: 30 }));
+  const st = mk(26, .13, .2, -4, 5), sb = mk(40, .16, .3, 25, 110); scene.add(scatter(starGeo(), mat, [...st, ...sb], { far: 40 }));
   spots.star = st.map((e) => e.p);
   const [bx, bz] = at(A0 + .62, -3), bottle = new THREE.Group();
   const glass = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.1, 0], [.11, .03], [.11, .3], [.04, .4], [.035, .5], [.045, .51]].map((p) => new THREE.Vector2(...p)), 16), new THREE.MeshStandardMaterial({ color: '#7fd0b0', transparent: true, opacity: .45, roughness: .08, side: THREE.DoubleSide }));
@@ -295,16 +293,9 @@ function treasuresOnSand(scene) {
 
 // ---- Crabs and gulls ----
 function crabs(scene) {
-  const M = new Mesher(), s = new THREE.SphereGeometry(1, 10, 8), b = new THREE.BoxGeometry(1, 1, 1);
-  M.add(s, { pos: [0, .1, 0], scale: [.13, .06, .1], color: '#e2603a' });
-  for (const q of [-1, 1]) {
-    for (let i = 0; i < 3; i++) { M.add(b, { pos: [q * .15, .1, -.05 + i * .045], rot: [0, 0, q * .5], scale: [.1, .018, .018], color: '#d8532f' }); M.add(b, { pos: [q * .21, .05, -.05 + i * .045], rot: [0, 0, q * -1.1], scale: [.12, .014, .014], color: '#c84a2a' }); }
-    M.add(s, { pos: [q * .14, .1, .12], scale: [.045, .03, .055], color: '#f07a4c' });
-    M.add(s, { pos: [q * .035, .19, .07], scale: .016, color: '#161616' }); M.add(b, { pos: [q * .035, .165, .07], scale: [.01, .04, .01], color: '#e2603a' });
-  }
   const n = 16, list = Array.from({ length: n }, () => { const [x, z] = at(rnd(6.283), rnd(-9, -1)); return { x, z, tx: x, tz: z, wait: rnd(6), ry: rnd(6.28), v: 0 }; });
   const [cx, cz] = at(A0 - .08, -4); Object.assign(list[0], { x: cx, z: cz, tx: cx, tz: cz });
-  const mesh = new THREE.InstancedMesh(M.build(), patch(std(), { key: 'crab' }), n); mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  const mesh = new THREE.InstancedMesh(crabGeo(), patch(std(), { key: 'crab', bump: [.6, .5, 1] }), n); mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   const o = new THREE.Object3D();
   return { list, update(dt, t, pl) {
     list.forEach((c, i) => {

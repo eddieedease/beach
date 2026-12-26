@@ -1,6 +1,11 @@
 // The happy ecosystem. Flowers bring butterflies, butterflies sow flowers, flowers bring bunnies and fireflies.
 // Under water: crumbs grow sea blooms, and sea blooms bring seahorses. All of it together is `bloom`, 0..1.
 import * as THREE from 'three';
+import { bunnyGeo } from './models.js';
+import { POOLS } from './tidepools.js';
+import { freshAt } from './core.js';
+// Water a bunny should never hop into: the waterfall pool and streams, the spring, the tide pools
+const wet = (x, z) => freshAt(x, z) > ground(x, z) - .25 || Math.hypot(x - SPRING.x, z - SPRING.z) < 4.2 || Math.hypot(x - POOLS.x, z - POOLS.z) < 7.5;
 import { tube, wing, A0, U, GLSL, V3, ISLE, SPRING, HUT, FALLS, Mesher, patch, SWAY, instances, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { resolve, movers } from './collide.js';
 import { spots, crowded } from './land.js';
@@ -74,22 +79,19 @@ function seahorseGeo() { const M = new Mesher(); for (let i = 0; i < 26; i++) { 
 
 // ---- Bunnies ----
 function bunnies(scene, G, fx) {
-  const M = new Mesher(), n = 12, W = '#ffffff', K = '#f6d9d6';
-  M.add(ball, { pos: [-.03, .14, 0], scale: [.17, .13, .115], color: W }); M.add(ball, { pos: [-.12, .12, 0], scale: [.11, .115, .12], color: W }); M.add(ball, { pos: [.16, .25, 0], scale: [.085, .078, .072], color: W }); M.add(ball, { pos: [-.23, .16, 0], scale: .048, color: '#fffaf4' });
-  for (const q of [-1, 1]) { M.add(ball, { pos: [.115, .4, q * .035], rot: [q * .12, 0, .22], scale: [.02, .115, .034], color: W }); M.add(ball, { pos: [.129, .4, q * .035], rot: [q * .12, 0, .22], scale: [.012, .09, .02], color: K }); M.add(ball, { pos: [.2, .27, q * .056], scale: .014, color: '#1c1414' }); M.add(ball, { pos: [.08, .03, q * .06], scale: [.06, .03, .03], color: '#fffaf4' }); M.add(ball, { pos: [-.09, .03, q * .09], scale: [.1, .03, .035], color: '#fffaf4' }); }
-  M.add(ball, { pos: [.243, .245, 0], scale: [.01, .009, .013], color: '#e88a92' });
-  const m = crowd(scene, M.build(), patch(std(), { key: 'bunny' }), n, true), cols = ['#fff6ea', '#c9a37c', '#a9a29c', '#e8cfae', '#8f7461'], tmp = V3();
-  const B = Array.from({ length: n }, (_, i) => { const [x, z] = i < 5 ? [SPRING.x + rnd(-9, 9), SPRING.z + rnd(-9, 9)] : at(rnd(6.28), -rnd(19, 38)); m.setColorAt(i, C.set(cols[i % 5])); return { x, z, tx: x, tz: z, ry: rnd(6.28), hop: 0, wait: rnd(4), s: i % 4 === 3 ? .75 : rnd(.95, 1.2), on: 0, love: rnd(6, 14), y: ground(x, z) }; });
+  const n = 12;
+  const m = crowd(scene, bunnyGeo(), patch(std(), { key: 'bunny' }), n, true), cols = ['#fff6ea', '#c9a37c', '#a9a29c', '#e8cfae', '#8f7461'], tmp = V3();
+  const B = Array.from({ length: n }, (_, i) => { let x, z; do { [x, z] = i < 5 ? [SPRING.x + rnd(-9, 9), SPRING.z + rnd(-9, 9)] : at(rnd(6.28), -rnd(19, 38)); } while (wet(x, z)); m.setColorAt(i, C.set(cols[i % 5])); return { x, z, tx: x, tz: z, ry: rnd(6.28), hop: 0, wait: rnd(4), s: i % 4 === 3 ? .75 : rnd(.95, 1.2), on: 0, love: rnd(6, 14), y: ground(x, z) }; });
   return { B, update(dt, t, p, count, pace) { B.forEach((b, i) => {
     b.on = lerp(b.on, i < count ? 1 : 0, 1 - Math.exp(-dt)); const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz);
     if (b.hop <= 0 && (b.wait -= dt) < 0) {
       // Stand still and they come to look; run and they skip aside
       if (d < 3 && pace > 3.5) { b.tx = b.x - dx / d * 4; b.tz = b.z - dz / d * 4; } else if (d < 11 && pace < .6) { const k = 1.3 + (i % 4) * .35, a = Math.atan2(-dz, -dx) + (i % 3 - 1) * .5; b.tx = p.x + Math.cos(a) * k; b.tz = p.z + Math.sin(a) * k; }
       else if (Math.hypot(b.tx - b.x, b.tz - b.z) < .6) { const near = G.list.filter((f) => Math.hypot(f.x - b.x, f.z - b.z) < 14); if (near.length && Math.random() < .7) { const f = pick(near); b.tx = f.x + rnd(-.5, .5); b.tz = f.z + rnd(-.5, .5); } else { b.tx = b.x + rnd(-5, 5); b.tz = b.z + rnd(-5, 5); } b.wait = rnd(.8, 5); }
-      if (shore(b.tx, b.tz) > -6) { const [x, z] = at(Math.atan2(b.z, b.x), -20); b.tx = x; b.tz = z; }
+      if (shore(b.tx, b.tz) > -6 || wet(b.tx, b.tz)) { let k = 0, x, z; do { [x, z] = at(Math.atan2(b.z, b.x) + rnd(-.3, .3), -rnd(18, 30)); } while (wet(x, z) && ++k < 20); b.tx = x; b.tz = z; }
       if (Math.hypot(b.tx - b.x, b.tz - b.z) > .35 && b.wait < 0) { b.hop = 1; b.wait = rnd(.02, .22); } else if (b.wait < 0) b.wait = rnd(.3, 1.5);
     }
-    if (b.hop > 0) { b.hop -= dt * 3.1; const gx = b.tx - b.x, gz = b.tz - b.z, g = Math.hypot(gx, gz), v = Math.min(g, 2.3 * dt); if (g > .01) { b.x += gx / g * v; b.z += gz / g * v; b.ry = turn(b.ry, Math.atan2(-gz, gx), Math.min(1, dt * 12)); }
+    if (b.hop > 0) { b.hop -= dt * 3.1; const gx = b.tx - b.x, gz = b.tz - b.z, g = Math.hypot(gx, gz), v = Math.min(g, 2.3 * dt); if (g > .01 && wet(b.x + gx / g * (v + .3), b.z + gz / g * (v + .3))) { b.tx = b.x - gx / g * 2; b.tz = b.z - gz / g * 2; } else if (g > .01) { b.x += gx / g * v; b.z += gz / g * v; b.ry = turn(b.ry, Math.atan2(-gz, gx), Math.min(1, dt * 12)); }
       tmp.set(b.x, ground(b.x, b.z) + 1.65, b.z); resolve(tmp, null, false, 1.65, .16); if (Math.hypot(tmp.x - b.x, tmp.z - b.z) > .001) { b.x = tmp.x; b.z = tmp.z; b.tx += rnd(-1, 1); b.tz += rnd(-1, 1); } }
     else if (d < 3) { b.ry = turn(b.ry, Math.atan2(-dz, dx), Math.min(1, dt * 3)); if ((b.love -= dt) < 0 && b.on > .8) { b.love = rnd(9, 20); fx.hearts(V3(b.x, b.y + .4, b.z), 2); } }
     b.y = ground(b.x, b.z); const h = Math.sin(Math.PI * clamp(b.hop)), sq = b.hop > 0 ? 0 : Math.max(0, Math.sin(t * 1.1 + i * 2)) * .04; O.position.set(b.x, b.y + h * .24, b.z); O.rotation.set(0, b.ry, b.hop > 0 ? Math.cos(Math.PI * clamp(b.hop)) * -.35 : 0, 'YZX'); O.scale.set(b.s * b.on, b.s * b.on * (1 + sq), b.s * b.on); O.updateMatrix(); m.setMatrixAt(i, O.matrix);

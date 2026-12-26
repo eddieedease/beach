@@ -1,5 +1,7 @@
 // Places to be: the lounge hut, the hot spring, the blossom tree with its swing, and small things to do.
 import * as THREE from 'three';
+import { catMesh } from './models.js';
+export { catMesh };
 import { A0, U, GLSL, V3, ISLE, SPRING, HUT, Mesher, patch, SWAY, instances, lumpy, ground, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { solid } from './collide.js';
 import { jetty, spots } from './land.js';
@@ -10,18 +12,6 @@ const NAP = [0, 0, 0, 0];
 const local = (o, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return (x, y, z) => V3(o.x + x * c + z * s, o.y + y, o.z - x * s + z * c); };
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 const glow = `totalEmissiveRadiance+=diffuseColor.rgb*(.06+uNight*`; // things that shine softly at night
-
-export function catMesh(M, at0, color = '#e39a4e') { // a loaf of cat, facing +x
-  const [x, y, z] = at0, dark = '#c4742f', st = (o) => (o.y > .1 && Math.sin(o.x * 13) > .45 ? dark : o.y < -.45 ? '#fff3e2' : color), p = (a, b, c) => [x + a, y + b, z + c];
-  M.add(new THREE.SphereGeometry(1, 22, 16), { pos: p(0, .13, 0), scale: [.24, .14, .15], color: st });
-  M.add(ball, { pos: p(.23, .24, 0), scale: [.1, .09, .1], color: (o) => (o.x > .55 && o.y < 0 ? '#fff3e2' : o.y > .5 && Math.sin(o.z * 14) > .3 ? dark : color) });
-  for (const q of [-1, 1]) {
-    M.add(cone, { pos: p(.215, .335, q * .055), rot: [q * .2, 0, 0], scale: [.034, .07, .034], color }); M.add(ball, { pos: p(.17, .03, q * .07), scale: [.07, .03, .03], color: '#fff3e2' });
-    M.add(box, { pos: p(.322, .253, q * .038), scale: [.008, .007, .032], color: '#3a2417' });
-  }
-  M.add(ball, { pos: p(.332, .232, 0), scale: [.009, .008, .012], color: '#e07a7a' });
-  for (let i = 0; i < 12; i++) { const a = 2.9 + i * .17; M.add(ball, { pos: p(Math.cos(a) * .27, .045, Math.sin(a) * .2 + .02), scale: .034 - i * .001, color: i % 4 > 1 ? dark : color }); }
-}
 
 function hut(scene) {
   const gy = ground(HUT.x, HUT.z), o = { x: HUT.x, y: gy + .62, z: HUT.z }, ry = Math.atan2(Math.cos(HUT.a), Math.sin(HUT.a)), w = local(o, ry), M = new Mesher(), S = new Mesher();
