@@ -32,14 +32,15 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Zen sand garden** beside the hut: sit down and the rake follows your gaze, drawing lines and rings round three mossy stones. The wind smooths them in about ten minutes, rain faster
 - [x] **Letters from the sea**: now and then a bottle bobs in on the waves near you and waits on the sand. Twenty different notes and small questions, in a new order every visit
 - [x] The driftwood log on the back beach is solid now (you could walk through it)
+- [x] **Sea grotto** off the north-west shore: swim in through the mouth of a hollow rock, climb onto the ledge and listen to the drops. Daylight comes in under water and turns the cave blue; at night the water glows faintly and glowworms come out on the ceiling. The waves lie down around it
+- [x] **Octopus den** at the end of the jetty: she watches from the dark, flows out onto her flat rock when you keep still, changes colour in patches, and finally reaches out one arm. Rush and she turns pale and hides
+- [x] **Bamboo grove** in the north-east meadow: 330 stems that sway, rustle and creak, a winding stone path, a flat stone to sit on and look up, and bamboo chimes that ring in the wind or when you walk past
+- [x] **Pufferfish** on the reefs: curious if you are slow, a ball of spines if you are not. And you can hear the **parrotfish** crunching coral
+- [x] **Outdoor shower** under the palm by the jetty
 
 ## Next up
 
-_For the next session:_
-
-- [ ] **Octopus den** — an octopus that changes colour, hides, and sometimes peeks out at you.
-- [ ] **Sea grotto** — a cave at the waterline lit blue from below, glowing faintly at night.
-- [ ] **Bamboo grove** — a path through tall creaking bamboo, with wind chimes.
+_Pick from the pool below and move it here._
 
 ## Idea pool
 
@@ -50,12 +51,10 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 - [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, a slow old tortoise, hummingbirds at the flowers, herons fishing in the shallows, pelicans diving, frogs singing by the pool at night.
 - [ ] **Fruit grove** — banana and mango trees with fruit to pick. Share it with the parrots.
 - [ ] **Lighthouse** — a small lighthouse on a point, with stairs to climb. Its beam sweeps over the sea at night.
-- [ ] **Outdoor shower** — a bamboo shower under a palm to rinse the salt off after a swim.
 
 ### In the sea, all around the island
 
 - [ ] **Blue hole / drop-off** — the reef ends at a deep blue wall, with light shafts and bigger fish.
-- [ ] **Parrotfish and pufferfish** — you can hear parrotfish crunching coral. Pufferfish puff up when startled, then calm down.
 - [ ] **Bigger wreck to swim through** — light beams through the hull, with fish living inside.
 
 ### Mindful moments

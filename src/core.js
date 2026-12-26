@@ -60,6 +60,9 @@ function mainland(x, z) {
 const place = (a, s) => { const [x, z] = at(a, s); return { a, x, z }; };
 export const ISLE = { ...place(A0 - .85, 62), r: 19 }, SPRING = place(A0 + .58, -34), HUT = place(A0 + .36, -13);
 SPRING.y = mainland(SPRING.x, SPRING.z);
+// The sea grotto: a hollow rock off the quiet side, with a deeper bowl inside. The waves lie down around it
+export const GROTTO = { ...place(A0 + 2.25, 33), depth: -4.4 };
+const calmAt = (x, z) => .1 + .9 * sm(5, 15, Math.hypot(x - GROTTO.x, z - GROTTO.z));
 // The water slide on the east beach. Local x points out to sea, z along the shore; run: where the open flume goes after the tower
 export const SLIDE = { ...place(A0 + 1.25, -9), run: [[0, -5.2], [6, -6.6], [11, -3.4], [15, 2.4], [20, 5.2], [26, 1.2], [31, -1.4], [35.5, -1.8]] };
 SLIDE.w = (x, z) => { const c = Math.cos(SLIDE.a), s = Math.sin(SLIDE.a); return [SLIDE.x + c * x - s * z, SLIDE.z + s * x + c * z]; };
@@ -95,6 +98,7 @@ function heightFn(x, z) {
   const u = ((x - B0[0]) * BX + (z - B0[1]) * BZ) / BL / BL, w = ((x - B0[0]) * BZ - (z - B0[1]) * BX) / BL + 1.6 * Math.sin(u * Math.PI * 2);
   if (u > 0 && u < 1) h = Math.max(h, -.3 - .22 * Math.sin(Math.PI * u) - (w / 6.5) ** 2 * 1.2);
   h = fallsBase(x, z, h);
+  { const gx = x - GROTTO.x, gz = z - GROTTO.z, f = clamp((gx * Math.cos(GROTTO.a) + gz * Math.sin(GROTTO.a)) / 14); h = lerp(h, Math.min(h, GROTTO.depth), sm(7.5, 4, Math.hypot(gx - Math.cos(GROTTO.a) * 14 * f, gz - Math.sin(GROTTO.a) * 14 * f) * (1 + f * .5))); } // with a channel out to sea
   return lerp(h, SPRING.y, sm(10, 5.5, Math.hypot(x - SPRING.x, z - SPRING.z)));
 }
 function shoreFn(x, z) { // smooth union of both coastlines
@@ -217,7 +221,7 @@ export const U = {
 // still coming). It rises as the water gets shallow, throws its lip where it is as high as the water is deep, then rolls on as foam.
 const PERIOD = 9;
 const phase = (x, z, s, t) => t / PERIOD + Math.log(1 + .0474 * Math.max(s, -12)) / .09 / PERIOD + .13 * Math.sin(x * .03) + .1 * Math.sin(z * .041 + 1);
-const swellAt = (x, z, n) => (.80 + .22 * Math.sin(n * 2.4) + .13 * Math.sin(n * 1.13)) * (.92 + .16 * Math.sin(x * .07 + n * 2.1) + .12 * Math.sin(z * .09 - n * 1.7)) * (.82 + .4 * U.uWind.value);
+const swellAt = (x, z, n) => (.80 + .22 * Math.sin(n * 2.4) + .13 * Math.sin(n * 1.13)) * (.92 + .16 * Math.sin(x * .07 + n * 2.1) + .12 * Math.sin(z * .09 - n * 1.7)) * (.82 + .4 * U.uWind.value) * calmAt(x, z);
 const sech2 = (v) => { const c = Math.cosh(Math.min(Math.abs(v), 9)); return 1 / (c * c); };
 function surf(x, z, s, h, t) {
   const th = phase(x, z, s, t), n = Math.floor(th), X = (th - n - .5) * PERIOD * (1.9 + .09 * Math.max(s, -12));
@@ -231,7 +235,7 @@ function swash(x, z, s, t) {
 }
 export function breaker(x, z, s, t) { const w = surf(x, z, s, .09 * s, t); return Math.exp(-((w.X / 3.4) ** 2)) * clamp(w.A * 1.7); }
 export function waveH(x, z, t) {
-  const s = shore(x, z), off = sm(4, 70, s);
+  const s = shore(x, z), off = sm(4, 70, s) * calmAt(x, z);
   return off * (.16 * Math.sin(x * .06 + z * .05 + t * .8) + .09 * Math.sin(-x * .11 + z * .13 + t * 1.15) + .05 * Math.sin(x * .27 + z * .16 + t * 1.7))
     + surf(x, z, s, -ground(x, z), t).y + swash(x, z, s, t);
 }
@@ -247,7 +251,8 @@ uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol,uMoon;
 vec2 hmap(vec2 p){ return texture2D(uHeight,p/${SIZE}.+.5).rg; }
 vec2 seaDir(vec2 p){ vec2 g=vec2(hmap(p+vec2(1.5,0.)).y-hmap(p-vec2(1.5,0.)).y,hmap(p+vec2(0.,1.5)).y-hmap(p-vec2(0.,1.5)).y); return g/max(length(g),.001); }
 float phase(vec2 p,float s){ return uTime/9.+log(1.+.0474*max(s,-12.))/.81+.13*sin(p.x*.03)+.1*sin(p.y*.041+1.); }
-float swellAt(vec2 p,float n){ return (.80+.22*sin(n*2.4)+.13*sin(n*1.13))*(.92+.16*sin(p.x*.07+n*2.1)+.12*sin(p.y*.09-n*1.7))*(.82+.4*uWind); }
+float calmAt(vec2 p){ return .1+.9*smoothstep(5.,15.,distance(p,vec2(${GROTTO.x.toFixed(2)},${GROTTO.z.toFixed(2)}))); }
+float swellAt(vec2 p,float n){ return calmAt(p)*(.80+.22*sin(n*2.4)+.13*sin(n*1.13))*(.92+.16*sin(p.x*.07+n*2.1)+.12*sin(p.y*.09-n*1.7))*(.82+.4*uWind); }
 struct Surf{ float X,A,steep,curl,plunge,bore,wf,wb; };
 Surf surfAt(vec2 p,vec2 hm){ float s=max(hm.y,-12.), h=-hm.x, th=phase(p,s), n=floor(th); Surf w; w.X=(th-n-.5)*9.*(1.9+.09*s);
   float As=.96*swellAt(p,n)*mix(.36,1.,smoothstep(5.,1.5,h))*(1.-smoothstep(70.,130.,s)), r=As/max(h,.02);
@@ -257,7 +262,7 @@ Surf surfAt(vec2 p,vec2 hm){ float s=max(hm.y,-12.), h=-hm.x, th=phase(p,s), n=f
 vec2 profile(Surf w,float X,float lod){ float a=X/(X<0.?w.wf:w.wb), c=1./cosh(min(abs(a),9.)), y=c*c-.16*w.steep*exp(-pow((X+2.6)/1.7,2.));
   float q=(X+.34)/(X<-.34?.34:1.1), l=exp(-q*q)*w.curl*lod, d=(X+.42)/.30; return vec2(-l*(.55+.95*w.plunge),y-exp(-d*d)*w.curl*w.plunge*w.plunge*.62*lod)*w.A; }
 float swash(vec2 p,float s){ float g=phase(p,s)-.44, n=floor(g), q=g-n-.06; return .36*swellAt(p,n)*smoothstep(-.05,.06,q)*pow(1.-clamp(q/.82,0.,1.),1.5)*(1.-smoothstep(1.,8.,s))-.05; }
-float swell(vec2 p,float s){ return smoothstep(4.,70.,s)*(.16*sin(p.x*.06+p.y*.05+uTime*.8)+.09*sin(-p.x*.11+p.y*.13+uTime*1.15)+.05*sin(p.x*.27+p.y*.16+uTime*1.7)); }
+float swell(vec2 p,float s){ return smoothstep(4.,70.,s)*calmAt(p)*(.16*sin(p.x*.06+p.y*.05+uTime*.8)+.09*sin(-p.x*.11+p.y*.13+uTime*1.15)+.05*sin(p.x*.27+p.y*.16+uTime*1.7)); }
 float waveH(vec2 p,vec2 hm){ Surf w=surfAt(p,hm); return swell(p,hm.y)+profile(w,w.X,0.).y+swash(p,hm.y); }
 float caustic(vec2 p){
   vec2 q=p*1.7; float c=0., t=uTime*.7;

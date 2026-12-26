@@ -1,6 +1,6 @@
 // Gentle weather that drifts by itself. It only ever does the island good: rain makes flowers grow.
 import * as THREE from 'three';
-import { U, GLSL, V3, HUT, ground, lerp, clamp, SIZE } from './core.js';
+import { U, GLSL, V3, HUT, GROTTO, ground, lerp, clamp, SIZE } from './core.js';
 
 const KINDS = {
   fair: { name: 'Fair weather', cover: .36, rain: 0, wind: .3, mist: 0 },
@@ -15,7 +15,7 @@ const ORDER = Object.keys(KINDS), NEXT = { fair: ['breezy', 'cloudy', 'cloudy', 
 export function buildWeather(scene) {
   let kind = 'fair', left = 70, seen = 0; const cur = { ...KINDS.fair };
   const ry = Math.atan2(Math.cos(HUT.a), Math.sin(HUT.a)), hut = { value: new THREE.Vector4(HUT.x, HUT.z, Math.cos(ry), Math.sin(ry)) };
-  const roof = `uniform vec4 uHut; float open(vec2 p){ vec2 d=p-uHut.xy, l=vec2(d.x*uHut.z-d.y*uHut.w,d.x*uHut.w+d.y*uHut.z); return 1.-step(abs(l.x),4.4)*step(abs(l.y-.55),4.4); }`; // dry under the thatch
+  const roof = `uniform vec4 uHut; float open(vec2 p){ vec2 d=p-uHut.xy, l=vec2(d.x*uHut.z-d.y*uHut.w,d.x*uHut.w+d.y*uHut.z); return 1.-step(abs(l.x),4.4)*step(abs(l.y-.55),4.4)-step(distance(p,vec2(${GROTTO.x.toFixed(2)},${GROTTO.z.toFixed(2)})),7.4); }`; // dry under the thatch, and inside the grotto
   const inst = (geo, n, mat) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; g.attributes.position = geo.attributes.position; g.attributes.uv = geo.attributes.uv; g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(n * 3).map(() => Math.random()), 3)); g.instanceCount = n; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 11; m.visible = false; scene.add(m); return m; };
   const drops = inst(new THREE.PlaneGeometry(1, 1), 5200, new THREE.ShaderMaterial({ uniforms: { ...U, uHut: hut }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `attribute vec3 aS; varying vec2 vUv; varying float vA; ${GLSL} ${roof}
     void main(){ vec3 C=vec3(28.,17.,28.), v=vec3(1.6*uWind,-11.5-3.*aS.x,.9*uWind); vec3 q=mod(aS*C+v*uTime*vec3(1.)-cameraPosition,C)-C*.5, P=q+cameraPosition;
@@ -36,6 +36,6 @@ export function buildWeather(scene) {
       const wet = U.uWet.value; U.uWet.value = clamp(wet + (cur.rain > .12 ? dt * cur.rain / 14 : -dt / 70));
       U.uCover.value = cur.cover; U.uRain.value = cur.rain < .02 ? 0 : cur.rain; U.uWind.value = cur.wind; U.uMist.value = cur.mist; drops.visible = rings.visible = U.uRain.value > 0 && U.uUnder.value < .5; rings.visible = U.uRain.value > 0 && U.uUnder.value < .5;
     },
-    sheltered(p) { const dx = p.x - HUT.x, dz = p.z - HUT.z, c = Math.cos(ry), s = Math.sin(ry); return Math.abs(dx * c - dz * s) < 4.4 && Math.abs(dx * s + dz * c - .55) < 4.4; },
+    sheltered(p) { if (Math.hypot(p.x - GROTTO.x, p.z - GROTTO.z) < 6.5) return true; const dx = p.x - HUT.x, dz = p.z - HUT.z, c = Math.cos(ry), s = Math.sin(ry); return Math.abs(dx * c - dz * s) < 4.4 && Math.abs(dx * s + dz * c - .55) < 4.4; },
   };
 }
