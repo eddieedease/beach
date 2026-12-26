@@ -32,6 +32,9 @@
   .touch.playing #stick { display: block; } #stick.on { opacity: 1; transition: none; }
   #stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(255, 250, 240, .6); box-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
   .playing #hint.on { opacity: 1; } .touch #hint { display: none; }
+  /* a letter from a bottle */
+  #note { position: fixed; left: 50%; top: 42%; width: min(86vw, 27rem); padding: 2.3rem 2.2rem 2.5rem; background: linear-gradient(100deg, #efe0bd, #f8eed6 30%, #f3e6c8 75%, #e8d7b0); color: #43372a; text-align: center; font-size: clamp(1.2rem, 2.4vw, 1.5rem); line-height: 1.5; font-style: italic; text-wrap: balance; box-shadow: 0 14px 44px rgba(0, 25, 40, .4), inset 0 0 34px rgba(150, 110, 50, .22); border-radius: 3px 5px 4px 6px; transform: translate(-50%, -46%) rotate(-1.4deg); opacity: 0; transition: opacity .6s, transform .6s; pointer-events: none; }
+  .playing #note.on { opacity: 1; transform: translate(-50%, -50%) rotate(-1.4deg); }
   #break { border: 0; padding: 0; } #break legend { padding: 0; margin-bottom: .6rem; font-size: 1.1rem; } #break div { display: flex; flex-wrap: wrap; gap: .5rem; }
   #break label { position: relative; padding: .5em 1.1em; min-height: 44px; display: flex; align-items: center; border-radius: 99px; border: 1px solid rgba(255, 250, 240, .45); background: rgba(6, 38, 52, .35); cursor: pointer; transition: background .2s; } #break label:hover { background: rgba(6, 38, 52, .65); }
   #break input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } #break label:has(:checked) { border-color: #ffdf9f; color: #ffdf9f; background: rgba(6, 38, 52, .65); } #break label:has(:focus-visible) { outline: 3px solid #ffd98f; outline-offset: 3px; }
@@ -42,6 +45,7 @@
 <body>
 <canvas></canvas>
 <p id="cap" role="status"></p>
+<aside id="note" role="status"><p></p></aside>
 <p id="hint"></p>
 <div id="stick"><i></i></div>
 <div id="pad"><button id="be">Lie down</button><button id="bq">Share something</button><button id="bt">Light</button><button id="br">Weather</button><button id="bf">Full screen</button><button id="bp">Pause</button></div>

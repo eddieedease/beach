@@ -27,10 +27,19 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Bunnies stay dry**: they no longer hop into the waterfall pool, streams, spring or tide pools
 - [x] **Blacktip reef sharks** patrol four reefs and bend away if you come close; **a dolphin pod** finds you after a while under water and circles you slowly, one rolling over to look
 - [x] **Break timer**: choose 3, 5 or 10 minutes on the start screen (or on the pause screen, to start a new one). No countdown while you play; the whole day is paced so the sun sets as your time is up. A singing bowl sounds, also under water, and the sunset holds until you leave, skip ahead or choose again
+- [x] **Whale shark**: nine metres long, with rows of pale spots, pilot fish at her nose and remoras underneath. Swim out past the reef and after a while she comes out of the haze, circles you slowly for about two minutes and goes on her way
+- [x] **Bait ball** off the west side: 5,600 small silver fish turning as one, with bands of light running through them. They open round you, wide if you rush and close if you drift
+- [x] **Zen sand garden** beside the hut: sit down and the rake follows your gaze, drawing lines and rings round three mossy stones. The wind smooths them in about ten minutes, rain faster
+- [x] **Letters from the sea**: now and then a bottle bobs in on the waves near you and waits on the sand. Twenty different notes and small questions, in a new order every visit
+- [x] The driftwood log on the back beach is solid now (you could walk through it)
 
 ## Next up
 
-_Pick from the pool below and move it here._
+_For the next session:_
+
+- [ ] **Octopus den** — an octopus that changes colour, hides, and sometimes peeks out at you.
+- [ ] **Sea grotto** — a cave at the waterline lit blue from below, glowing faintly at night.
+- [ ] **Bamboo grove** — a path through tall creaking bamboo, with wind chimes.
 
 ## Idea pool
 
@@ -39,20 +48,13 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 ### On the island
 
 - [ ] **More island life** — geckos on warm rocks, hermit crabs along the tideline, a slow old tortoise, hummingbirds at the flowers, herons fishing in the shallows, pelicans diving, frogs singing by the pool at night.
-- [ ] **Zen sand garden** — rake patterns into the sand by the hut. The tide slowly smooths them away again.
 - [ ] **Fruit grove** — banana and mango trees with fruit to pick. Share it with the parrots.
 - [ ] **Lighthouse** — a small lighthouse on a point, with stairs to climb. Its beam sweeps over the sea at night.
-- [ ] **Bamboo grove** — a path through tall creaking bamboo, with wind chimes.
 - [ ] **Outdoor shower** — a bamboo shower under a palm to rinse the salt off after a swim.
-- [ ] **Message in a bottle** — now and then a bottle washes up with a kind note or a small reflection prompt.
 
 ### In the sea, all around the island
 
-- [ ] **Bait ball** — a big school of silver fish that moves as one and parts around you.
-- [ ] **Octopus den** — an octopus that changes colour, hides, and sometimes peeks out at you.
-- [ ] **Whale shark** — a huge, slow, spotted visitor in the open blue.
 - [ ] **Blue hole / drop-off** — the reef ends at a deep blue wall, with light shafts and bigger fish.
-- [ ] **Sea grotto** — a cave at the waterline lit blue from below, glowing faintly at night.
 - [ ] **Parrotfish and pufferfish** — you can hear parrotfish crunching coral. Pufferfish puff up when startled, then calm down.
 - [ ] **Bigger wreck to swim through** — light beams through the hull, with fish living inside.
 

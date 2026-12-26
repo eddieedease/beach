@@ -277,6 +277,14 @@ function fire(scene) {
   return { m, l };
 }
 
+// A green glass bottle with a rolled letter and a cork
+export function bottleMesh() {
+  const bottle = new THREE.Group();
+  const glass = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.1, 0], [.11, .03], [.11, .3], [.04, .4], [.035, .5], [.045, .51]].map((p) => new THREE.Vector2(...p)), 16), new THREE.MeshStandardMaterial({ color: '#7fd0b0', transparent: true, opacity: .45, roughness: .08, side: THREE.DoubleSide }));
+  const paper = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .24, 10), new THREE.MeshLambertMaterial({ color: '#f3e3bd' })); paper.position.y = .17;
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(.036, .03, .08, 8), new THREE.MeshLambertMaterial({ color: '#a4774a' })); cork.position.y = .52;
+  bottle.add(glass, paper, cork); return bottle;
+}
 function treasuresOnSand(scene) {
   // Shells, starfish and a message in a bottle along the tide line
   const mat = patch(std({ side: THREE.DoubleSide }), { key: 'shell' });
@@ -284,11 +292,8 @@ function treasuresOnSand(scene) {
   scene.add(scatter(turbanGeo(), mat, mk(60, .06, .11, -7, 3), { far: 30 }), scatter(scallopGeo(), mat, mk(170, .06, .12, -8, 4), { far: 30 }));
   const st = mk(26, .13, .2, -4, 5), sb = mk(40, .16, .3, 25, 110); scene.add(scatter(starGeo(), mat, [...st, ...sb], { far: 40 }));
   spots.star = st.map((e) => e.p);
-  const [bx, bz] = at(A0 + .62, -3), bottle = new THREE.Group();
-  const glass = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.1, 0], [.11, .03], [.11, .3], [.04, .4], [.035, .5], [.045, .51]].map((p) => new THREE.Vector2(...p)), 16), new THREE.MeshStandardMaterial({ color: '#7fd0b0', transparent: true, opacity: .45, roughness: .08, side: THREE.DoubleSide }));
-  const paper = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .24, 10), new THREE.MeshLambertMaterial({ color: '#f3e3bd' })); paper.position.y = .17;
-  const cork = new THREE.Mesh(new THREE.CylinderGeometry(.036, .03, .08, 8), new THREE.MeshLambertMaterial({ color: '#a4774a' })); cork.position.y = .52;
-  bottle.add(glass, paper, cork); bottle.position.set(bx, ground(bx, bz) + .08, bz); bottle.rotation.set(0, .7, 1.35); scene.add(bottle); spots.bottle = bottle.position;
+  const [bx, bz] = at(A0 + .62, -3), bottle = bottleMesh();
+  bottle.position.set(bx, ground(bx, bz) + .08, bz); bottle.rotation.set(0, .7, 1.35); scene.add(bottle); spots.bottle = bottle.position;
 }
 
 // ---- Crabs and gulls ----

@@ -26,7 +26,7 @@ export function buildBreathe(scene) {
   }));
   log.position.set(BREATHE.x, g0 + .14, BREATHE.z); log.rotation.set(0, Math.atan2(side.x, side.z) - Math.PI / 2, .03);
   log.castShadow = log.receiveShadow = true; scene.add(log);
-  solid('b', { x: BREATHE.x, z: BREATHE.z, y0: g0 - 1, y1: g0 + .36, w: 3.6, d: .5, ry: Math.atan2(-side.z, side.x), step: .5 });
+  solid('b', { x: BREATHE.x, z: BREATHE.z, y0: g0 - 1, y1: g0 + .36, hx: 1.75, hz: .22, ry: Math.atan2(-side.z, side.x), step: .5 });
 
   // ---- The breathing water: a thin sheet at the height of the water's edge. The sloping sand hides it where the
   // sand is higher, so it reads as a wash running up the beach; foam lace sits on its edge and wet sand stays behind ----

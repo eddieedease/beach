@@ -19,7 +19,7 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | Shift | Go faster |
 | Space | Jump, or swim up |
 | C | Dive down |
-| E | Enjoy what is in front of you: lie down, soak, swing, pet the cat, build, play music, ride the water slide, sit by the waterfall |
+| E | Enjoy what is in front of you: lie down, soak, swing, pet the cat, build, play music, rake the sand, read a letter, ride the water slide, sit by the waterfall |
 | Q | Share something: sow flowers on land, feed the fish in the sea |
 | F | Full screen |
 | T | Skip ahead in the day: sunrise, midday, golden hour, sunset, starlight |
@@ -27,7 +27,7 @@ Download [`index.html`](index.html) and open it in a desktop browser with WebGL.
 | M | Sound on or off |
 | Esc | Pause, and see what you have found |
 
-Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. A warm current circles the island about fifty metres out: stop swimming and let it carry you all the way round. On the quiet west side, a waterfall pours into a jungle pool you can swim in, and you can walk behind it. Where its stream meets the sea you can kneel and balance river stones into a cairn, one slow breath for each stone, and out on the far side a colony of garden eels comes out of the sand only when you keep still. On the quiet back beach, facing the sunrise, a driftwood log waits: sit on it and the little waves slow to your breath, up the sand as you breathe in, back as you breathe out. Beyond it a dugong grazes a seagrass meadow and rises now and then to breathe. On the south-east shore there are tide pools to kneel by, full of anemones, a hermit crab and little fish that come back out when you keep still, and out in the current great mantas circle a coral cleaning station and glide over you if you hang quietly beside it. Blacktip reef sharks patrol the reefs, shy and keeping their distance, and now and then a pod of dolphins finds you under water and swims a few slow circles round you. There are 53 small things to discover. Starlight at the waterline is worth a visit.
+Just walk into the sea to start swimming, then look down and swim forward to dive. A whole day takes about seven minutes, and the weather drifts by itself. Under water you wear a diving mask, and the reef reaches all the way round the island. On the east beach, a tower with spiral stairs leads to a water slide that winds round it and runs out over the sea. A warm current circles the island about fifty metres out: stop swimming and let it carry you all the way round. On the quiet west side, a waterfall pours into a jungle pool you can swim in, and you can walk behind it. Where its stream meets the sea you can kneel and balance river stones into a cairn, one slow breath for each stone, and out on the far side a colony of garden eels comes out of the sand only when you keep still. On the quiet back beach, facing the sunrise, a driftwood log waits: sit on it and the little waves slow to your breath, up the sand as you breathe in, back as you breathe out. Beyond it a dugong grazes a seagrass meadow and rises now and then to breathe. On the south-east shore there are tide pools to kneel by, full of anemones, a hermit crab and little fish that come back out when you keep still, and out in the current great mantas circle a coral cleaning station and glide over you if you hang quietly beside it. Blacktip reef sharks patrol the reefs, shy and keeping their distance, and now and then a pod of dolphins finds you under water and swims a few slow circles round you. Swim out into the open blue and a nine metre whale shark may come out of the haze to circle you, and off the west side thousands of silver fish turn together in a bait ball that opens round you as you swim in. Beside the hut lies a zen sand garden: sit down, look slowly along the sand, and the rake draws its lines where you look, until the wind smooths them away. Now and then a bottle washes up near you with a kind note or a small question in it. There are 57 small things to discover. Starlight at the waterline is worth a visit.
 
 ## Taking a break
 
@@ -76,6 +76,10 @@ This bundles `src/` and three.js into `index.html`.
 | `src/mantas.js` | The manta cleaning station: a coral bommie, cleaner wrasse, and three mantas that loop over you when you are still |
 | `src/visitors.js` | Blacktip reef sharks, and the dolphin pod that comes to visit you under water |
 | `src/models.js` | Sculpted small models: ghost crab, cat, rabbit, turban shell, scallop, starfish |
+| `src/whaleshark.js` | The whale shark, her pilot fish and remoras, and how she finds and circles you |
+| `src/baitball.js` | The bait ball: 5,600 small fish moved on the graphics card, opening round you |
+| `src/zen.js` | The zen sand garden: a height map you rake by looking, smoothed again by wind and rain |
+| `src/letters.js` | Bottles that wash up near you, and the notes inside |
 | `src/break.js` | The optional break: paces the day towards sunset and ends with a singing bowl |
 | `src/life.js` | The ecosystem: flowers, butterflies, bunnies, whale and friends |
 | `src/grass.js` | The meadow |

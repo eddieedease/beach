@@ -6,13 +6,13 @@ import { spots } from './land.js';
 
 const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(t)).getHexString();
 // A body lofted along +x (nose at +L/2): r(u) is the radius from nose (0) to tail (1); paint(u, s) gets s = -1 belly .. 1 back
-function loft(M, L, r, { tall = 1.1, belly = .8, paint, S = 30, R = 14 }) {
+export function loft(M, L, r, { tall = 1.1, belly = .8, paint, S = 30, R = 14 }) {
   const P = (i, j) => { const u = i / S, a = j / R * 6.2832, k = r(u), s = Math.sin(a); return V3(L * (.5 - u), s * k * (s < 0 ? belly : tall), Math.cos(a) * k); };
   const C = (i, j) => paint(i / S, Math.sin(j / R * 6.2832));
   for (let i = 0; i < S; i++) for (let j = 0; j < R; j++) M.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), [C(i, j), C(i + 1, j), C(i + 1, j + 1), C(i, j + 1)]);
 }
 // A curved fin in a plane: base from a to b, tip at t, bowed back a little
-function fin(M, a, b, t, color, tipColor = color, n = 6) {
+export function fin(M, a, b, t, color, tipColor = color, n = 6) {
   const q = (u, v) => { const base = V3().lerpVectors(a, b, u); return base.lerp(t, v * (1 - u * .35)).add(V3().subVectors(b, a).multiplyScalar(v * v * .25)); };
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = (v) => (v > .75 ? tipColor : color); M.quad(q(i / n, j / n), q((i + 1) / n, j / n), q((i + 1) / n, (j + 1) / n), q(i / n, (j + 1) / n), [c(j / n), c(j / n), c((j + 1) / n), c((j + 1) / n)]); }
 }

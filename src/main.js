@@ -24,6 +24,10 @@ import { buildDugong } from './dugong.js';
 import { buildTidePools } from './tidepools.js';
 import { buildMantas } from './mantas.js';
 import { buildVisitors } from './visitors.js';
+import { buildWhaleShark } from './whaleshark.js';
+import { buildBaitBall } from './baitball.js';
+import { buildZen } from './zen.js';
+import { buildLetters } from './letters.js';
 import { buildBreak } from './break.js';
 import { makeAudio } from './audio.js';
 
@@ -37,7 +41,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 catch (e) { $('#go').textContent = 'This browser has WebGL turned off, so the beach cannot be drawn'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .07, 6000); cam.rotation.order = 'YXZ';
-const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), visitors = buildVisitors(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene), rest = buildBreak(sea, sky);
+const sea = buildSea(scene, renderer), land = buildLand(scene), current = buildCurrent(scene), falls = buildFalls(scene), stones = buildStones(scene, save, () => store()), eels = buildEels(scene), breathe = buildBreathe(scene), dugong = buildDugong(scene), pools = buildTidePools(scene), mantas = buildMantas(scene), visitors = buildVisitors(scene), reef = buildReef(scene, current), cozy = buildCozy(scene, save), life = buildLife(scene, save), grass = buildGrass(scene), sky = buildWeather(scene), audio = makeAudio(), slide = buildSlide(scene), rest = buildBreak(sea, sky), whaleshark = buildWhaleShark(scene), ball = buildBaitBall(scene), zen = buildZen(scene), letters = buildLetters(scene);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }));
 const ao = new AOPass(cam), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .8, 1.35);
@@ -167,6 +171,7 @@ const FINDS = [
   ['Bodysurfing', () => P.surf > .5, 'The wave carried you all the way in. Again?'],
   ['A reef shark', () => false, 'A blacktip reef shark, shy and graceful. It keeps its distance.'],
   ['Dolphins came to play', () => false, 'A pod of dolphins swam circles round you, one rolling over to look.'],
+  ['The whale shark', () => false], ['Inside the bait ball', () => false], ['Raked sand', () => false], ['A letter from the sea', () => false],
   ['Life in a tide pool', () => false, 'Anemones, a hermit crab, little fish: a whole world in a puddle of sea.'],
   ['Mantas at the cleaning station', () => false, 'Mantas circling the cleaning station. One came to look at you.'],
   ['Breathing with the sea', () => false, 'Six slow breaths with the waves. In as they come, out as they go.'],
@@ -200,7 +205,7 @@ const MOOD = [[.95, 'The island is in full bloom.'], [.7, 'The island is very ha
 // One thing at a time you can do with E, one gift with Q
 let offer = null, offerText = null, giftT = 0;
 const inDeep = () => P.mode === 'swim';
-const things = [...cozy.things, ...falls.things, ...stones.things, ...breathe.things, ...pools.things,
+const things = [...cozy.things, ...falls.things, ...stones.things, ...breathe.things, ...pools.things, ...zen.things, ...letters.things,
   { label: 'Climb onto the jetty', get pos() { return ladder; }, r: 2.1, wet: true, act: () => { P.pos.set(jetty.ex - jetty.ux * .7, jetty.y + EYE, jetty.ez - jetty.uz * .7); P.vel.set(0, 0, 0); P.mode = 'walk'; audio.splash(.4); } },
   { label: 'Ride the water slide', get pos() { return slide.entry; }, r: 1.8, act: (x) => { P.ride = { s: 0, v: 2.4, t: 0, o: 1, from: P.pos.clone(), d: V3(0, -1, 0), oy: 0, op: 0, ly: P.yaw, lp: P.pitch, roll: 0 }; P.mode = 'ride'; P.vel.set(0, 0, 0); x.say('Sit down, hold the bar, and let go.', 3); } },
   { label: 'Pet the bunny', get pos() { return bunny(); }, r: 1.9, act: (x) => { const b = bunny(); life.hearts(b, 6); audio.note(6); x.say(['So soft.', 'Its nose goes very fast.', 'It has decided you are a friend.'][Math.floor(Math.random() * 3)], 3); } }];
@@ -220,6 +225,10 @@ function gift() {
   else if (life.seed(P.pos, P.yaw)) { audio.sow(); say('A handful of seeds.', 2); } else say('Try a drier patch for the seeds, or swim out and feed the fish.', 3);
 }
 
+// A letter to read: it stays until you walk on, or press E again
+let noteT = -1;
+const note = (s) => { $('#note p').textContent = s; $('#note').classList.add('on'); noteT = 0; }, unnote = () => { noteT = -1; $('#note').classList.remove('on'); };
+
 // ---- Input ------------------------------------------------------------------
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) body.classList.add('touch');
 function play() { if (!started) { P.yaw = Math.PI + .12; setTimeout(() => playing && capT <= 0 && say(touch ? 'Left thumb to walk, right thumb to look. The sea is warm.' : 'The sea is straight ahead. It is warm.', 6), 1800); } started = playing = true; body.classList.add('playing'); audio.start(); lock(); }
@@ -234,8 +243,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 const look = (dx, dy, s = .0021) => { s *= cam.fov / baseFov; P.yaw -= dx * s; P.pitch = clamp(P.pitch - dy * s, -1.5, 1.5); };
 const nextTime = () => { rest.release(); say(sea.next(), 3); }, nextSky = () => say(sky.next(), 3);
 const act = () => {
+  if (noteT >= 0) { if (noteT > .4) unnote(); return; }
   findOffer(); const o = offer; if (!o) return;
-  if (!o.seat) o.act({ audio, life, say, find }); else { P.seat = { ...o.seat, name: o.pos === spots.swing ? 'swing' : '', key: o.pos }; P.sit = 0; P.from.copy(P.pos); P.vel.set(0, 0, 0); P.yaw = P.yaw + Math.atan2(Math.sin(o.seat.yaw - P.yaw), Math.cos(o.seat.yaw - P.yaw)); P.pitch = o.seat.pitch; say(o.say, 5); }
+  if (!o.seat) o.act({ audio, life, say, find, note }); else { P.seat = { ...o.seat, name: o.pos === spots.swing ? 'swing' : '', key: o.pos }; P.sit = 0; P.from.copy(P.pos); P.vel.set(0, 0, 0); P.yaw = P.yaw + Math.atan2(Math.sin(o.seat.yaw - P.yaw), Math.cos(o.seat.yaw - P.yaw)); P.pitch = o.seat.pitch; say(o.say, 5); }
   findOffer();
 };
 const canFull = document.fullscreenEnabled || document.webkitFullscreenEnabled; if (canFull) body.classList.add('canfull');
@@ -285,7 +295,7 @@ function step(dt, real = dt) {
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
-  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); visitors.update(dt, t, P, isU(), find, say); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
+  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); visitors.update(dt, t, P, isU(), find, say); whaleshark.update(dt, t, P, isU(), find, say); ball.update(dt, t, P, isU(), find, say); zen.update(dt, t, P, audio, find, say); letters.update(dt, t, P, isU(), playing, say); if (noteT >= 0 && playing && (noteT += dt) > 1.5 && Math.hypot(P.vel.x, P.vel.z) > .8) unnote(); if (!P.ride) audio.slide(P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
   life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music, U.uRain.value, sky.sheltered(p), U.uWind.value);
   grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
@@ -298,4 +308,4 @@ function step(dt, real = dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { rest, slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { rest, whaleshark, ball, zen, letters, slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
