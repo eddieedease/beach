@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { crabGeo, turbanGeo, scallopGeo, starGeo } from './models.js';
 import { solid } from './collide.js';
-import { GROVE, tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
+import { RUN, GROVE, tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
 
 export const spots = {};
 const std = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -152,7 +152,7 @@ function plants(scene) {
   for (let i = 0; i < 3000 && L.flat().length < 620; i++) {
     const [x, z] = at(rnd(6.283), -rnd(17, 82)), n = fbm(x * .06 + 3, z * .06, 3);
     if (Math.hypot(x, z) < 9 || n < .47 || crowded(x, z)) continue;
-    const e = { p: [x, ground(x, z) - .05, z], ry: rnd(6.28), s: rnd(.6, 1.35) }, k = Math.floor(rnd(4)); if (Math.hypot(x - GROVE.x, z - GROVE.z) > 9.5) L[k].push(e); else L[k].push({ ...e, s: .001 }); // the grove has its own plants
+    const e = { p: [x, ground(x, z) - .05, z], ry: rnd(6.28), s: rnd(.6, 1.35) }, k = Math.floor(rnd(4)); if (Math.hypot(x - GROVE.x, z - GROVE.z) > 9.5 && !RUN.near(x, z, 1.3)) L[k].push(e); else L[k].push({ ...e, s: .001 }); // the grove has its own plants
   }
   const bushMat = fadeLeaf('bush', 120); kinds.forEach((g, i) => scene.add(scatter(g, bushMat, L[i], { far: 122, cell: 24 })));
 
@@ -165,7 +165,7 @@ function plants(scene) {
   const gl = [];
   for (let i = 0; i < 9000 && gl.length < 2600; i++) {
     const [x, z] = at(rnd(6.283), -rnd(13, 70)); if (fbm(x * .12, z * .12, 3) < .48 || crowded(x, z, -1)) continue;
-    gl.push({ p: [x, ground(x, z), z], ry: rnd(6.28), s: rnd(.7, 1.4) });
+    gl.push({ p: [x, ground(x, z), z], ry: rnd(6.28), s: rnd(.7, 1.4) * (RUN.near(x, z, .3) ? .001 : 1) });
   }
   for (let i = 0; i < 260; i++) { const a = rnd(6.283), r = 2 + Math.sqrt(rnd()) * 11, x = ISLE.x + Math.cos(a) * r, z = ISLE.z + Math.sin(a) * r; gl.push({ p: [x, ground(x, z), z], ry: rnd(6.28), s: rnd(.6, 1.2) }); }
   scene.add(scatter(G.build(), fadeLeaf('tuft', 85), gl, { cast: false, far: 87, cell: 20 }));

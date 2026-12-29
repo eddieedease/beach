@@ -1,7 +1,7 @@
 // The waterfall on the west side: a stream on a terrace pours over a rock lip into a jungle pool, and a second stream
 // winds from the pool down to the sea. You can swim in the pool, sit by it, and walk along the ledge behind the falling water.
 import * as THREE from 'three';
-import { U, GLSL, V3, FALLS, Mesher, patch, SWAY, instances, lumpy, tube, ground, freshAt, rnd, pick, lerp, clamp } from './core.js';
+import { RUN, U, GLSL, V3, FALLS, Mesher, patch, SWAY, instances, lumpy, tube, ground, freshAt, rnd, pick, lerp, clamp } from './core.js';
 import { solid } from './collide.js';
 import { spots } from './land.js';
 
@@ -163,7 +163,7 @@ export function buildFalls(scene) {
     for (let i = 0; i < S.n; i++) {
       const j = Math.min(i + 1, S.n - 1), k = Math.max(i - 1, 0), dx = S.x[j] - S.x[k], dz = S.z[j] - S.z[k], l = Math.hypot(dx, dz), slope = (S.wl[k] - S.wl[j]) / Math.max(l, .01);
       if (i) along += Math.hypot(S.x[i] - S.x[i - 1], S.z[i] - S.z[i - 1]);
-      for (const c of cols) { const w = c * (S.hw[i] + .25); pos.push(S.x[i] - dz / l * w, S.wl[i] + .015, S.z[i] + dx / l * w); aS.push(along, c, Math.min(slope, 1.5), S.wl[i]); }
+      for (const c of cols) { const w = c * (S.hw[i] + .25); pos.push(S.x[i] - dz / l * w, S.wl[i] + .015, S.z[i] + dx / l * w); aS.push(along, c, Math.min(slope * (S === RUN ? .55 : 1), 1.5), S.wl[i]); }
     }
     for (let i = 0; i < S.n - 1; i++) for (let c = 0; c < 4; c++) { const a = i * 5 + c; idx.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 4)); g.setIndex(idx);
@@ -173,7 +173,7 @@ export function buildFalls(scene) {
       float foam=smoothstep(.62,.9,n1.r*.6+n2.g*.5+vS.z*1.6-.1)*edge*(.4+.6*smoothstep(.02,.25,vS.z));`));
     m.renderOrder = 5.2; m.frustumCulled = false; group.add(m); return m;
   };
-  ribbon(S0); ribbon(S1);
+  ribbon(S0); ribbon(S1); ribbon(RUN);
 
   // ---- Jungle: bananas, tree ferns, ground ferns, elephant ears, heliconias, vines and a few big trees ----
   const leafMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { vert: SWAY, key: 'jungleleaf',
@@ -318,7 +318,7 @@ export function buildFalls(scene) {
       flies.instanceMatrix.needsUpdate = true;
       // Loud by the falls (louder behind them), a babble along the streams
       const df = Math.hypot(cam.x - IMP.x, (cam.y - PL - 2) * .7, cam.z - IMP.z), roar = clamp(1 - df / 55) ** 2 * (this.behind(cam) ? 1.35 : 1);
-      let brook = 0; for (const S of [S0, S1]) { const q = FALLS.nearest(S, cam.x, cam.z); if (q) brook = Math.max(brook, clamp(1 - q.w / 14) ** 2 * clamp((S.wl[Math.min(q.i + 3, S.n - 1)] > -.05) ? 1 : 0)); }
+      let brook = 0; for (const S of [S0, S1, RUN]) { const q = FALLS.nearest(S, cam.x, cam.z); if (q) brook = Math.max(brook, clamp(1 - q.w / 14) ** 2 * clamp((S.wl[Math.min(q.i + 3, S.n - 1)] > -.05) ? 1 : 0)); }
       return { roar, brook };
     },
   };

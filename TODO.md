@@ -47,6 +47,12 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **A bigger wreck to swim through**: a 26 metre schooner on the sand off the lighthouse. In through the tear in her side, along the hold where light falls through every missing plank, and out at the stern or up through the hatch. Copper sweepers part around you, an old grouper lives in the captain's cabin, and her bell still rings
 - [x] **Fruit grove** on the west slope: mangoes, bananas and papayas to pick and eat, a bench under the trees, and a table where three macaws come down to share your fruit when you are calm. Picked fruit grows back
 - [x] **Geckos, hummingbirds and pelicans**: green geckos on warm rocks that dart off when you rush, hummingbirds at the trumpet flowers that sometimes come to look at you, three pelicans gliding along the bay and diving, and one old pelican on a jetty post
+- [x] **The tube run** down the north slope, nothing like the slide tower: sit in an inner tube at a spring near the hilltop and a stream carries you 100 m down to the sea in about a minute. Slow bends, little rapids, three quiet pools, two arches of flowers, and small lamps along the banks at night. Steer a little, or do nothing at all; climb out wherever you like, or wade across it
+- [x] **A kite** on the wide north-east beach: it climbs on the sea breeze and goes where you look, a little later. Walk about with it; it never crashes
+- [x] **Stargazing net** on the west beach: lie down at night and six constellations slowly draw themselves, one at a time
+- [x] **Lanterns on the water** on the south-west beach: write down something to let go of, and the tide carries it out, glowing after dark. The words are never sent or saved
+- [x] **Wave organ** on the north-west beach: nine bamboo pipes with their mouths in the surf, sighing a chord with every wave
+- [x] **Life at the water's edge**: a flock of sanderlings that runs up the sand ahead of every wave and chases it back, and hermit crabs out walking along the tideline
 
 ## Next up
 
@@ -58,20 +64,16 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### On the island
 
-- [ ] **More island life** — hermit crabs along the tideline, a sloth in the big trees, bats at dusk.
+- [ ] **More island life** — a sloth in the big trees, bats at dusk.
 
 ### In the sea, all around the island
 
 - [ ] **Mangrove lagoon** — still, shallow water between arching roots, with baby fish, mudskippers and fireflies at dusk.
 - [ ] **Night dive** — a lamp by the jetty, sleeping parrotfish, and plankton that lights up where you move.
 
-### Mindful moments
-
-- [ ] **Lanterns on the water** — at dusk, name a worry, set it on a paper lantern and watch it drift away.
-- [ ] **Stargazing net** — a rope net between two palms, with constellations that slowly draw themselves.
-
 ## Known issues
 
+- [ ] The new things of 29 December 2026 (tube run, kite, lanterns) are untested on a touch screen
 - [ ] The gratitude stones on a phone: the text field and its buttons are untested with an on-screen keyboard
 - [ ] Touch controls: exploring works on a phone (December 2026); the rest (seats, slide, Q) is still to be tried
 - [ ] The diving mask may look too narrow on tall phone screens (portrait); check it when we test touch

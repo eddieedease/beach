@@ -125,8 +125,23 @@ function stream(cp, upper) {
 }
 FALLS.low = stream([[-5, 0], [-8.5, 1.6], [-12.5, 3.6], [-17, 2.8], [-21, -.4], [-25.5, -2.8], [-30, -2.2], [-34.5, .6], [-39, 2.4], [-43.5, 2], [-47.5, 1.2]], false);
 FALLS.up = stream([[19, 1.5], [16.5, -.6], [13, .9], [10, -.3], [7.8, 0], [FALLS.lip + .2, 0]], true);
+// The tube run: a stream made for floating, winding from a spring near the hilltop down the north slope to the sea.
+// It widens into three quiet pools. wl never rises, and stays below both banks so the water sits in its bed
+export const RUN = (() => {
+  const curve = new THREE.CatmullRomCurve3([[-26.5, -21], [-28, -27], [-28.6, -33], [-26.6, -39], [-21.5, -43], [-16.2, -46.2], [-14, -50.4], [-16.2, -55], [-21.6, -55.7], [-28.5, -56.6], [-33.8, -60.5], [-33.8, -65.6], [-31.2, -70.8], [-28.2, -76.5], [-29, -83], [-28.4, -90], [-29.2, -99]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const len = curve.getLength(), n = Math.round(len / .5), pts = curve.getSpacedPoints(n), S = { x: [], z: [], wl: [], hw: [], len, n: pts.length, upper: false, deep: .55 }, POOL = [[.035, 2.7], [.43, 2.7], [.645, 2.9]];
+  pts.forEach((p, i) => { const f = i / n; S.x.push(p.x); S.z.push(p.z); let hw = lerp(1.45, 1.7, f); for (const [c, w] of POOL) hw = lerp(hw, w, sm(5.2, 1.6, Math.abs(f - c) * len)); S.hw.push(hw); });
+  const low = S.x.map((x, i) => { const a = Math.max(i - 1, 0), b = Math.min(i + 1, n), dx = S.x[b] - S.x[a], dz = S.z[b] - S.z[a], l = Math.hypot(dx, dz), w = S.hw[i] + .8; return Math.min(...[-1, -.5, 0, .5, 1].map((k) => heightFn(x - dz / l * w * k, S.z[i] + dx / l * w * k))) - .16; });
+  const settle = () => { for (let i = 1; i <= n; i++) S.wl[i] = Math.min(S.wl[i], S.wl[i - 1]); };
+  S.wl = low.slice(); settle(); for (let k = 0; k < 6; k++) S.wl = S.wl.map((v, i, a) => Math.min(low[i], (a[Math.max(0, i - 1)] + v * 2 + a[Math.min(n, i + 1)]) / 4)); settle();
+  for (const [c] of POOL) { const m = Math.round(c * n), e = Math.min(n, m + 6), v = S.wl[e]; for (let i = c < .1 ? 0 : m - 6; i <= e; i++) S.wl[i] = v; } settle(); // pools lie flat
+  for (let k = 0; k < 5; k++) S.wl = S.wl.map((v, i, a) => Math.min(v + .02, (a[Math.max(0, i - 1)] + v * 2 + a[Math.min(n, i + 1)]) / 4)); settle(); // and pour over a rounded lip
+  S.box = [Math.min(...S.x) - 6, Math.max(...S.x) + 6, Math.min(...S.z) - 6, Math.max(...S.z) + 6]; S.pools = POOL.map(([c]) => Math.round(c * n));
+  S.near = (x, z, pad = 0) => { const q = nearest(S, x, z); return !!q && q.w < q.hw + pad; };
+  return S;
+})();
 // Nearest point of a stream: distance from its middle, water level and half width there
-const near = { w: 0, wl: 0, hw: 0, i: 0, f: 0 };
+var near = { w: 0, wl: 0, hw: 0, i: 0, f: 0 };
 function nearest(S, x, z) {
   const b = S.box; if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) return null;
   let best = 1e9, bi = 0, bf = 0;
@@ -138,15 +153,16 @@ function nearest(S, x, z) {
 }
 FALLS.nearest = nearest;
 function carve(x, z, h) {
-  for (const S of [FALLS.low, FALLS.up]) {
+  for (const S of [FALLS.low, FALLS.up, RUN]) {
     const q = nearest(S, x, z); if (!q || q.w > q.hw + 3) continue;
-    const dep = S.upper ? .26 : .4, t = q.w < q.hw ? q.wl - dep * (1 - (q.w / q.hw) ** 2) - .04 : q.wl - .04 + (q.w - q.hw) * .8;
+    const dep = S.deep || (S.upper ? .26 : .4), t = q.w < q.hw ? q.wl - dep * (1 - (q.w / q.hw) ** 2) - .04 : q.wl - .04 + (q.w - q.hw) * .8;
     h = Math.min(h, t);
   }
   return h;
 }
 // Where fresh water is, how high its surface stands (or -1e9): for swimming, wading and the sound
 export function freshAt(x, z) {
+  { const q = nearest(RUN, x, z); if (q && q.w < q.hw + .4 && q.wl > .1) return q.wl; }
   const [u, v] = FALLS.uv(x, z); if (u < -50 || u > 22 || Math.abs(v) > 16) return -1e9;
   if (poolR(u, v) < 1.3 && u < FALLS.lip) return FALLS.pl;
   for (const S of [FALLS.up, FALLS.low]) { const q = nearest(S, x, z); if (q && q.w < q.hw + .5) return q.wl; }
@@ -154,6 +170,7 @@ export function freshAt(x, z) {
 }
 // Two more baked layers: b = wet stream or pool bed, a = how jungly the ground is
 function wetFn(x, z) {
+  { const q = nearest(RUN, x, z); if (q && q.w < 12) return [sm(q.hw + .7, q.hw - .1, q.w) * sm(-.1, .4, q.wl), sm(6.5, 2, q.w) * .6 * sm(1.2, 2.6, q.wl)]; }
   const [u, v] = FALLS.uv(x, z); if (u < -55 || u > 40 || Math.abs(v) > 30) return [0, 0];
   let bed = sm(1.38, 1.08, poolR(u, v)) * (u < 5 ? 1 : 0), jun = sm(26, 12, Math.hypot(u - 2, v * .8));
   for (const S of [FALLS.low, FALLS.up]) { const q = nearest(S, x, z); if (q) { bed = Math.max(bed, sm(q.hw + .9, q.hw + .1, q.w)); jun = Math.max(jun, sm(8, 2.5, q.w) * .7 * sm(-3, 1.5, q.wl)); } }

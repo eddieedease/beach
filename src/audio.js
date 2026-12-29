@@ -45,6 +45,9 @@ export function makeAudio() {
     },
     parrot(v = 1) { if (c) { const n = 2 + Math.floor(Math.random() * 3); let d = 0; for (let i = 0; i < n; i++) { const f = 620 + Math.random() * 520, l = .07 + Math.random() * .1; blip(f, f * (Math.random() < .5 ? 1.35 : .72), l, .02 * v, 'triangle', d); blip(f * 2.02, f * 1.6, l * .8, .005 * v, 'sawtooth', d); d += l + .05 + Math.random() * .12; } } }, // talking to itself
     hum(v) { humV = v; }, gecko(v = 1) { if (c) for (let i = 0; i < 5; i++) blip(2300, 1700, .04, .009 * v, 'triangle', i * .13); },
+    pipe(i, v = 1, long = 1) { if (c && v > .01) { const f = [98, 130.81, 146.83, 164.81, 196, 220, 261.63, 293.66, 329.63][i], d = 3.6 * long; blip(f, f * .997, d, .075 * v); blip(f * 1.004, f, d * .9, .03 * v); blip(f * 2, f * 1.995, d * .7, .016 * v, 'triangle'); puff(f * 3, d * .6, .05 * v); } }, // air sighing through a long bamboo pipe
+    flap(v = 1) { puff(520 + Math.random() * 300, .09, .05 * v, 'lowpass'); puff(1500, .06, .012 * v); }, // cloth snapping in the wind
+    peep(n = 1) { if (c) for (let i = 0; i < n; i++) { const f = 3300 + Math.random() * 500; blip(f, f * .86, .07, .011, 'sine', i * .13 + Math.random() * .06); } },
     chime() { if (c) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => blip(f, f * 1.001, 1.8, .035, 'sine', i * .11)); },
     update(dt, t, p, isUnder, night, quiet, player, rain = 0, roof = false, gust = .3) {
       if (!c || c.state !== 'running') return; const now = c.currentTime, set = (a, v, k = .15) => a.setTargetAtTime(v, now, k), s = shore(p.x, p.z), near = clamp(1 - Math.abs(s - 3) / 85, .14), b = breaker(p.x, p.z, 7, t), wash = breaker(p.x, p.z, 1, t - .8);
