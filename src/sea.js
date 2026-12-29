@@ -46,8 +46,9 @@ export function buildSea(scene, renderer) {
     uniforms: { ...U, uCam: { value: V3() } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: seaVertex,
-    fragmentShader: `varying vec3 vP; varying vec2 vQ; varying float vLod; ${GLSL}
+    fragmentShader: `varying vec3 vP; varying vec2 vQ; varying float vLod; uniform vec3 uPools[10]; ${GLSL}
       void main(){
+        float rimF=0.; for(int i=0;i<10;i++){ float pd=length(vP.xz-uPools[i].xy)-uPools[i].z; if(pd<-.12) discard; rimF=max(rimF,smoothstep(.5,.0,pd)); } // waves break against the splash pools
         vec2 p=vQ, hq=hmap(p), hm=hmap(vP.xz), dir=seaDir(p); float s=hq.y, dist=length(vP-cameraPosition); vec3 V=(cameraPosition-vP)/dist;
         float e=.35, H=swell(p,s); Surf w=surfAt(p,hq); vec2 pr=profile(w,w.X,vLod), dp=(profile(w,w.X+.05,vLod)-profile(w,w.X-.05,vLod))*10.; float top=clamp(pr.y/max(w.A,.05),0.,1.)*smoothstep(.05,.3,w.A);
         vec2 g=vec2(swell(p+vec2(e,0.),s)-H,swell(p+vec2(0.,e),s)-H)/e;
@@ -86,6 +87,7 @@ export function buildSea(scene, renderer) {
           foam=max(foam,lace*smoothstep(17.,7.,s)*smoothstep(0.,3.,s)*.38);
           foam=max(foam,lace*(1.-smoothstep(.1,.7,depth))*.6);
           float fizz=mix(texture2D(uNoise,mat2(.81,.59,-.59,.81)*p*1.7+uTime*.01).r,texture2D(uNoise,mat2(.26,-.97,.97,.26)*p*2.3).r,smoothstep(.35,.65,f1))*.6+mix(texture2D(uNoise,mat2(.5,.87,-.87,.5)*p*5.3).g,texture2D(uNoise,mat2(.94,-.34,.34,.94)*p*3.9).g,smoothstep(.35,.65,f2))*.4; foam=mix(foam,smoothstep(.0,.55,foam-(1.-foam)*.0-(fizz-.32)*1.5*(1.-white)),close*.8*step(.001,foam)); // foam is made of bubbles
+          foam=max(foam,rimF*smoothstep(.35,.7,f1*.7+f2*.6));
           foam*=smoothstep(.0,.012,depth);
           float lit=clamp(dot(N,uSun)*.6+.5,0.,1.); vec3 fc=(uLight*.30*mix(1.,lit*1.25,max(white,.25))+uHorizon*.24+uZenith*.30)*(.70+.30*f2+.24*fine.r*white+(mix(fizz,bub,white)-.5)*.55*close)*mix(1.,.62+.55*smoothstep(.0,.8,top),white);
           // Bioluminescence: breaking waves glow blue at night
@@ -109,7 +111,7 @@ export function buildSea(scene, renderer) {
   }));
   water.frustumCulled = false; water.renderOrder = 5; scene.add(water);
   // A wave hides what is behind it: write the depth of the surface first, then paint it
-  const veil = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: water.material.uniforms, side: THREE.DoubleSide, transparent: true, colorWrite: false, vertexShader: seaVertex, fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' }));
+  const veil = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: water.material.uniforms, side: THREE.DoubleSide, transparent: true, colorWrite: false, vertexShader: seaVertex, fragmentShader: 'varying vec3 vP; uniform vec3 uPools[10]; void main(){ for(int i=0;i<10;i++) if(length(vP.xz-uPools[i].xy)<uPools[i].z-.12) discard; gl_FragColor=vec4(0.); }' }));
   veil.frustumCulled = false; veil.renderOrder = 4.9; scene.add(veil);
 
   // Spray, thrown up where the lip lands

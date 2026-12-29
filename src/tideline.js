@@ -1,7 +1,7 @@
 // Life along the water's edge: sanderlings that run up the beach ahead of every wave and chase it back down again, and
 // hermit crabs out for a stroll in borrowed shells.
 import * as THREE from 'three';
-import { A0, U, V3, Mesher, patch, at, ground, waveH, coastR, wing, clamp, lerp } from './core.js';
+import { A0, U, V3, Mesher, patch, at, ground, waveH, coastR, wing, clamp, lerp, skirt } from './core.js';
 import { floorAt } from './collide.js';
 import { spots } from './land.js';
 import { sculpt, limb, turbanGeo } from './models.js';
@@ -12,7 +12,7 @@ const mat = (key, o = {}) => patch(new THREE.MeshLambertMaterial({ vertexColors:
 const crowd = (scene, geo, m, n) => { const o = new THREE.InstancedMesh(geo, m, n); o.frustumCulled = false; o.castShadow = true; scene.add(o); return o; };
 
 // ---- Sanderlings. Face +x, about 20 cm long, feet at 0 ----
-const HIP = .078;
+const HIP = .078, E = { x: 0, z: 0 };
 function birdGeos() {
   const B = new Mesher(), W = '#f7f5ef', G = '#86827a', D = '#45413b', K = '#1d1b19';
   B.add(sculpt(7, (v) => V3(v.x * (v.x < 0 ? .098 : .07), v.y * .044 * (1 - .4 * Math.max(0, -v.x)) + .012 * Math.max(0, -v.x), v.z * .041 * (1 - .45 * Math.max(0, -v.x)))), { pos: [0, .108, 0], rot: [0, 0, .1], color: (o) => (o.y > .009 ? (Math.sin(o.x * 300) * Math.sin(o.z * 260 + o.x * 90) > .2 ? D : G) : W) });
@@ -46,7 +46,7 @@ function sanderlings(scene) {
       else { // stay just out of the water: up the beach when it comes, down after it when it goes
         if (((i + Math.floor(t * 12)) % 3) === 0 || b.e === undefined) b.e = edge(b.a, t + .45); const ts = Math.max(-8.5, b.e - .35 - b.gap), ds = ts - b.s, ta = f.a + b.da, da = wrap(ta - b.a) * 95, v = Math.min(1.9, Math.abs(ds) * 3.2); if (Math.abs(ds) > .12) { b.s += Math.sign(ds) * Math.min(Math.abs(ds), v * dt); go = v; } if (Math.abs(da) > .15) { const w = Math.min(.8, Math.abs(da) * 1.5); b.a += Math.sign(da) * w * dt / 95; go = Math.max(go, w); }
       }
-      [x, z] = at(b.a, b.s); y = ground(x, z) + lift; const mx = x - b.x, mz = z - b.z, l = Math.hypot(mx, mz); if (l > dt * .12 && l < 3) want = Math.atan2(-mz, mx); b.ry += wrap(want - b.ry) * (1 - Math.exp(-dt * 12)); b.x = x; b.z = z; b.y = y; b.v = lerp(b.v, go, 1 - Math.exp(-dt * 12)); b.gait += dt * (6 + b.v * 17) * (b.v > .08 ? 1 : 0);
+      [x, z] = at(b.a, b.s); if (lift < .7) { E.x = x; E.z = z; if (skirt(E, .12)) { x = E.x; z = E.z; } } y = ground(x, z) + lift; const mx = x - b.x, mz = z - b.z, l = Math.hypot(mx, mz); if (l > dt * .12 && l < 3) want = Math.atan2(-mz, mx); b.ry += wrap(want - b.ry) * (1 - Math.exp(-dt * 12)); b.x = x; b.z = z; b.y = y; b.v = lerp(b.v, go, 1 - Math.exp(-dt * 12)); b.gait += dt * (6 + b.v * 17) * (b.v > .08 ? 1 : 0);
       if ((b.peck -= dt) < 0) b.peck = .6 + R() * 2.5; const dip = !lift && b.v < .5 && b.peck < .45 ? Math.abs(Math.sin(b.peck * 21)) : 0; b.bob = lerp(b.bob, dip, 1 - Math.exp(-dt * 22));
       O.position.set(x, y + Math.abs(Math.sin(b.gait)) * .006 * Math.min(1, b.v), z); O.rotation.set(0, b.ry, lift > .05 ? .1 : -b.bob * .62); O.scale.setScalar(1.3); O.updateMatrix(); body.setMatrixAt(i, O.matrix); O.rotation.z = 0; O.updateMatrix();
       for (const q of [0, 1]) { const s = q ? 1 : -1; Q.position.set(-.004, HIP, s * .015); Q.rotation.set(0, 0, lift > .05 ? -1.35 : Math.sin(b.gait + q * Math.PI) * .75 * Math.min(1, b.v * 1.4)); Q.scale.setScalar(1); Q.updateMatrix(); legs.setMatrixAt(i * 2 + q, M4.multiplyMatrices(O.matrix, Q.matrix)); Q.position.set(.012, .128, s * .026); Q.rotation.set(s * Math.sin(t * 34 + i) * -.85, 0, 0); Q.scale.set(1, 1, s).multiplyScalar(lift > .02 ? 1 : 0); Q.updateMatrix(); wings.setMatrixAt(i * 2 + q, M4.multiplyMatrices(O.matrix, Q.matrix)); }
@@ -65,7 +65,7 @@ function hermits(scene) {
     let close = false; list.forEach((h, i) => {
       const dx = h.x - P.pos.x, dz = h.z - P.pos.z, d = Math.hypot(dx, dz); if (d > 45) { O.scale.setScalar(0); O.updateMatrix(); crabs.setMatrixAt(i, O.matrix); shells.setMatrixAt(i, O.matrix); return; }
       if (d < 3 && sp > 1.4 || d < 1 && sp > .5) h.fear = 2.5 + R() * 2; else h.fear -= dt; const hide = h.fear > 0; h.out += ((hide ? 0 : 1) - h.out) * (1 - Math.exp(-dt * (hide ? 14 : 1.6)));
-      let v = 0; if (h.out > .9) { if ((h.w -= dt) < 0) { h.w = 5 + R() * 9; const x = h.x + (R() - .5) * 3, z = h.z + (R() - .5) * 3, s = Math.hypot(x, z) - coastR(Math.atan2(z, x)); if (s < -1.8 && s > -8 && free(x, z)) { h.tx = x; h.tz = z; } } const gx = h.tx - h.x, gz = h.tz - h.z, l = Math.hypot(gx, gz); if (l > .03) { v = .075; h.ry += wrap(Math.atan2(-gz, gx) - h.ry) * Math.min(1, dt * 3); h.x += gx / l * v * dt; h.z += gz / l * v * dt; } }
+      let v = 0; if (h.out > .9) { if ((h.w -= dt) < 0) { h.w = 5 + R() * 9; const x = h.x + (R() - .5) * 3, z = h.z + (R() - .5) * 3, s = Math.hypot(x, z) - coastR(Math.atan2(z, x)); if (s < -1.8 && s > -8 && free(x, z)) { h.tx = x; h.tz = z; } } const gx = h.tx - h.x, gz = h.tz - h.z, l = Math.hypot(gx, gz); skirt(h, .08); if (l > .03) { v = .075; h.ry += wrap(Math.atan2(-gz, gx) - h.ry) * Math.min(1, dt * 3); h.x += gx / l * v * dt; h.z += gz / l * v * dt; } }
       h.g += dt * v * 190; const y = ground(h.x, h.z), k = h.k; if (d < 2.4 && h.out > .9) close = true;
       O.position.set(h.x, y - .002, h.z); O.rotation.set(Math.sin(h.g) * .05, h.ry + Math.sin(h.g * .5) * .06, 0); O.scale.setScalar(k * 1.05 * (.05 + .95 * h.out)); O.updateMatrix(); crabs.setMatrixAt(i, O.matrix);
       O.position.set(h.x - Math.cos(h.ry) * k * .18, y + k * .13 * h.out + Math.abs(Math.sin(h.g)) * k * .05, h.z + Math.sin(h.ry) * k * .18); O.rotation.set(Math.sin(h.g) * .09, h.ry + Math.PI, .12 * h.out); O.scale.setScalar(k); O.updateMatrix(); shells.setMatrixAt(i, O.matrix);

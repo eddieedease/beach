@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { crabGeo, turbanGeo, scallopGeo, starGeo } from './models.js';
 import { solid } from './collide.js';
-import { LAGOON, RUN, GROVE, tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
+import { LAGOON, RUN, GROVE, tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm, skirt } from './core.js';
 
 export const spots = {};
 const std = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -319,6 +319,7 @@ function crabs(scene) {
       if (s > .5 || s < -11) { const [hx, hz] = at(Math.atan2(c.z, c.x), -5); c.tx = hx; c.tz = hz; }
       const gx = c.tx - c.x, gz = c.tz - c.z, g = Math.hypot(gx, gz);
       if (g > .08) { const v = Math.min(g, c.fast * dt); c.x += gx / g * v; c.z += gz / g * v; const want = Math.atan2(-gz, gx); c.ry += Math.atan2(Math.sin(want - c.ry), Math.cos(want - c.ry)) * Math.min(1, dt * 8); }
+      skirt(c, .22);
       o.position.set(c.x, ground(c.x, c.z) + (g > .08 ? Math.abs(Math.sin(t * 22 + i)) * .012 : 0), c.z); o.rotation.set(0, c.ry, g > .08 ? Math.sin(t * 26 + i) * .05 : 0); o.scale.setScalar(1 + (i % 3) * .2); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
     });
     mesh.instanceMatrix.needsUpdate = true;

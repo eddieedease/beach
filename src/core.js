@@ -163,7 +163,15 @@ function carve(x, z, h) {
   return h;
 }
 // Where fresh water is, how high its surface stands (or -1e9): for swimming, wading and the sound
+// The splash pools at the foot of the slides, filled in by splash.js: {x, z, r: inside, R: outside, y: the water}
+export const pools = [];
+// Walk round a pool, not through it
+export function skirt(o, pad = .15) {
+  for (const p of pools) { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || .01, m = p.R + pad; if (d < m) { o.x = p.x + dx / d * m - dz / d * .012; o.z = p.z + dz / d * m + dx / d * .012; return true; } }
+  return false;
+}
 export function freshAt(x, z) {
+  for (const p of pools) if (Math.hypot(p.x - x, p.z - z) < p.r) return p.y;
   { const q = nearest(RUN, x, z); if (q && q.w < q.hw + .4 && q.wl > .1) return q.wl; }
   const [u, v] = FALLS.uv(x, z); if (u < -50 || u > 22 || Math.abs(v) > 16) return -1e9;
   if (poolR(u, v) < 1.3 && u < FALLS.lip) return FALLS.pl;
@@ -242,6 +250,7 @@ function makeNoise() {
 
 const V3 = (...a) => new THREE.Vector3(...a);
 export const U = {
+  uPools: { value: Array.from({ length: 10 }, () => V3(1e4, 1e4, 0)) }, // splash pools: x, z, radius. The sea stays out of them
   uTime: { value: 0 }, uHeight: { value: heightTex }, uNoise: { value: makeNoise() },
   uSun: { value: V3(0, 1, 0) }, uSunCol: { value: V3(1, 1, 1) }, uLight: { value: V3(0, 1, 0) },
   uZenith: { value: V3() }, uHorizon: { value: V3() }, uCloud: { value: V3() },
@@ -274,6 +283,7 @@ export function waveH(x, z, t) {
 }
 // How hard a passing wave pushes you towards the beach, 0..1, and which way that is
 export function surge(x, z, t, out) {
+  for (const p of pools) if (Math.hypot(p.x - x, p.z - z) < p.R) { out.set(0, 0, 0); return 0; }
   const s = shore(x, z), w = surf(x, z, s, -ground(x, z), t), gx = shore(x + 1.5, z) - shore(x - 1.5, z), gz = shore(x, z + 1.5) - shore(x, z - 1.5), l = Math.hypot(gx, gz) || 1;
   out.set(-gx / l, 0, -gz / l); return Math.max(w.curl, w.bore) * clamp(w.A * 1.8) * Math.exp(-(((w.X + .3) / 1.3) ** 2));
 }

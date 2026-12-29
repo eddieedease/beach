@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { bunnyGeo } from './models.js';
 import { POOLS } from './tidepools.js';
-import { RUN, freshAt } from './core.js';
+import { RUN, freshAt, skirt, pools as spl } from './core.js';
 // Water a bunny should never hop into: the waterfall pool and streams, the spring, the tide pools
-const wet = (x, z) => freshAt(x, z) > ground(x, z) - .25 || Math.hypot(x - SPRING.x, z - SPRING.z) < 4.2 || Math.hypot(x - POOLS.x, z - POOLS.z) < 7.5;
+const wet = (x, z) => spl.some((p) => Math.hypot(x - p.x, z - p.z) < p.R + .5) || freshAt(x, z) > ground(x, z) - .25 || Math.hypot(x - SPRING.x, z - SPRING.z) < 4.2 || Math.hypot(x - POOLS.x, z - POOLS.z) < 7.5;
 import { tube, wing, A0, U, GLSL, V3, ISLE, SPRING, HUT, FALLS, Mesher, patch, SWAY, instances, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { resolve, movers } from './collide.js';
 import { spots, crowded } from './land.js';
@@ -117,7 +117,7 @@ function hatchlings(scene, fx) {
   return { get busy() { return T.some((e) => e.s < 40); }, update(dt, t, p, time) {
     cool -= dt; if (time !== last && cool < 0 && !this.busy && Math.hypot(p.x - nx, p.z - nz) < 10) { last = time; cool = 45; T.forEach((e, i) => { e.s = -7; e.d = i * 1.3; e.a = a0 + rnd(-.004, .004); e.w = rnd(-.0016, .0016); }); fx.sparkle(V3(nx, nest.position.y + .3, nz), 14, 1); }
     let out = 0; spots.hatch = null; T.forEach((e, i) => { let s = 0; if (e.s < 40) { if ((e.d -= dt) < 0) { const wet = e.s > 1; e.s += dt * (wet ? .95 : .42 * (.7 + .5 * Math.sin(t * 3 + i))); e.a += e.w * dt * 6; s = sm(-7, -6.8, e.s) * sm(40, 34, e.s) + .01; if (e.s >= 40) { e.s = 99; out++; } } }
-      const [x, z] = at(e.a, Math.min(e.s, 60)), g = ground(x, z), h = waveH(x, z, t), y = h - g > .12 ? Math.max(g + .05, Math.min(h - .1, lerp(h - .1, g + 1, sm(4, 30, e.s)))) : g; if (s > .5) spots.hatch = V3(x, y, z); const yaw = Math.atan2(-Math.sin(e.a), Math.cos(e.a)); O.position.set(x, y, z); O.rotation.set(0, yaw + Math.sin(t * 3.5 + i) * .12, 0); O.scale.setScalar(s * 1.25); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.instanceMatrix.needsUpdate = true; return out;
+      const E = {}; [E.x, E.z] = at(e.a, Math.min(e.s, 60)); if (e.s < 5) skirt(E, .12); const { x, z } = E, g = ground(x, z), h = waveH(x, z, t), y = h - g > .12 ? Math.max(g + .05, Math.min(h - .1, lerp(h - .1, g + 1, sm(4, 30, e.s)))) : g; if (s > .5) spots.hatch = V3(x, y, z); const yaw = Math.atan2(-Math.sin(e.a), Math.cos(e.a)); O.position.set(x, y, z); O.rotation.set(0, yaw + Math.sin(t * 3.5 + i) * .12, 0); O.scale.setScalar(s * 1.25); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.instanceMatrix.needsUpdate = true; return out;
   } };
 }
 
