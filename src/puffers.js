@@ -1,7 +1,7 @@
 // Pufferfish that bob about the reef like small worried balloons. Come at them too fast and they puff up into a ball of
 // spines, then slowly let the water out again. And if you listen, you can hear the parrotfish crunching coral.
 import * as THREE from 'three';
-import { A0, V3, at, ground, patch, Mesher, rnd, clamp, lerp } from './core.js';
+import { U, A0, V3, at, ground, patch, Mesher, rnd, clamp, lerp } from './core.js';
 import { spots } from './land.js';
 import { DEN } from './octopus.js';
 
@@ -47,7 +47,7 @@ export function buildPuffers(scene, reef) {
         f.m.position.copy(f.p); f.m.rotation.set(f.uP.value * .3 * Math.sin(t * 1.6 + f.ph), f.yaw, .06 * Math.sin(t * 1.1 + f.ph), 'YXZ');
         if (!met && f.puff > .9 && d < 4) { met = true; find('A pufferfish'); say('A pufferfish! You startled her. Wait a moment, and she will calm down again.', 5.5); }
       }
-      if (under && (crunch -= dt) < 0) { let b = 99; for (const s of parrots) b = Math.min(b, s.c.distanceTo(P.pos)); crunch = 1.4 + Math.random() * 3.5; if (b < 13) { audio.crunch(clamp(1.15 - b / 13)); if (!heard) { heard = true; find('Parrotfish at breakfast'); say('That crunching is the parrotfish, nibbling the coral. They make sand of it.', 5.5); } } }
+      if (under && U.uNight.value < .6 && (crunch -= dt) < 0) { /* they sleep at night */ let b = 99; for (const s of parrots) b = Math.min(b, s.c.distanceTo(P.pos)); crunch = 1.4 + Math.random() * 3.5; if (b < 13) { audio.crunch(clamp(1.15 - b / 13)); if (!heard) { heard = true; find('Parrotfish at breakfast'); say('That crunching is the parrotfish, nibbling the coral. They make sand of it.', 5.5); } } }
     },
   };
 }

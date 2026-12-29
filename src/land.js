@@ -2,11 +2,16 @@
 import * as THREE from 'three';
 import { crabGeo, turbanGeo, scallopGeo, starGeo } from './models.js';
 import { solid } from './collide.js';
-import { RUN, GROVE, tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
+import { LAGOON, RUN, GROVE, tube, wing, N, texel, ISLE, SPRING, HUT, SLIDE, FALLS, SIZE, A0, U, GLSL, V3, reseed, Mesher, patch, SWAY, instances, scatter, lumpy, ground, shore, at, rnd, pick, sm, lerp, waveH, fbm } from './core.js';
 
 export const spots = {};
 const std = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
+const groundTiles = [];
+// After reshape(): bring the visible ground in line again
+export function regrade([x0, x1, z0, z1]) {
+  const e = 1.25; for (const g of groundTiles) { const p = g.attributes.position, n = g.attributes.normal; let hit = false; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x < x0 - 2 || x > x1 + 2 || z < z0 - 2 || z > z1 + 2) continue; hit = true; const a = ground(x - e, z) - ground(x + e, z), b = ground(x, z - e) - ground(x, z + e), l = Math.hypot(a, 2 * e, b); p.setY(i, ground(x, z)); n.setXYZ(i, a / l, 2 * e / l, b / l); } if (hit) { p.needsUpdate = n.needsUpdate = true; g.computeBoundingSphere(); } }
+}
 function terrain() {
   // One vertex per height sample, in tiles: what you see is exactly what you bump into
   const T = 73, tiles = [], idx = [];
@@ -17,7 +22,7 @@ function terrain() {
       const x = texel(ti + i), z = texel(tj + j), a = ground(x - e, z) - ground(x + e, z), b = ground(x, z - e) - ground(x, z + e), l = Math.hypot(a, 2 * e, b);
       pos.push(x, ground(x, z), z); nor.push(a / l, 2 * e / l, b / l);
     }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); tiles.push(g);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); tiles.push(g); groundTiles.push(g);
   }
   const mat = patch(new THREE.MeshStandardMaterial({ roughness: 1 }), {
     key: 'terrain',
@@ -35,6 +40,7 @@ function terrain() {
       wet=max(wet,uWet*.75); sand*=mix(vec3(1.),vec3(.47,.43,.40),wet);
       float g=smoothstep(17.,27.,inl+(n1.r-.5)*16.+(n2.r-.5)*7.);
       vec3 grass=grassCol(vW.xz)*(.55+.9*n3.r); grass=mix(grass,vec3(.17,.115,.065)*(.6+.8*n3.g),smoothstep(.60,.74,n2.g*.6+n3.r*.4)*.55*exp(-dist*.012));
+      float mud=smoothstep(22.,13.,distance(vW.xz,vec2(${LAGOON.x.toFixed(2)},${LAGOON.z.toFixed(2)}))+(n2.r-.5)*7.)*smoothstep(.34,.05,vW.y); sand=mix(sand,vec3(.23,.175,.115)*(.6+.8*n3.g),mud*.78); // silt between the mangrove roots
       vec3 col=mix(sand,grass,smoothstep(.15,.75,g+(n3.r-.5)*.5));
       vec4 hx=texture2D(uHeight,vW.xz/${SIZE}.+.5); float ny=normalize(vNormal*mat3(viewMatrix)).y; /* round the waterfall: leaf litter, moss, wet stone */
       vec3 litter=mix(vec3(.16,.12,.07),vec3(.30,.27,.12),n3.g)*(.7+.6*n2.r); col=mix(col,mix(col*vec3(.62,.78,.5),litter,smoothstep(.45,.7,n2.g*.6+n3.r*.4)*.6),hx.a);

@@ -66,7 +66,9 @@ export const GROTTO = { ...place(A0 + 2.25, 33), depth: -4.4 };
 export const HOLE = { ...place(A0 + 1.3, 80), r: 12, depth: -30 };
 // The old schooner, on deep sand off the lighthouse, and the fruit grove on the west slope
 export const SHIP = { x: 214, z: -6, ry: 1.45 }, GROVE = { x: -46, z: -3 };
-const calmAt = (x, z) => .1 + .9 * sm(5, 15, Math.hypot(x - GROTTO.x, z - GROTTO.z));
+// The mangrove lagoon, between the waterfall stream and the kite beach: still, knee-deep water (see mangrove.js)
+export const LAGOON = place(A0 - 2.0, 15);
+const calmAt = (x, z) => (.1 + .9 * sm(5, 15, Math.hypot(x - GROTTO.x, z - GROTTO.z))) * (.08 + .92 * sm(17, 29, Math.hypot(x - LAGOON.x, z - LAGOON.z)));
 // The water slide on the east beach. Local x points out to sea, z along the shore; run: where the open flume goes after the tower
 export const SLIDE = { ...place(A0 + 1.25, -9), run: [[0, -5.2], [6, -6.6], [11, -3.4], [15, 2.4], [20, 5.2], [26, 1.2], [31, -1.4], [35.5, -1.8]] };
 SLIDE.w = (x, z) => { const c = Math.cos(SLIDE.a), s = Math.sin(SLIDE.a); return [SLIDE.x + c * x - s * z, SLIDE.z + s * x + c * z]; };
@@ -206,6 +208,15 @@ for (let i = 0; i < N * N; i++) {
 const heightTex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
 heightTex.minFilter = heightTex.magFilter = THREE.LinearFilter; heightTex.needsUpdate = true;
 
+// Change the ground afterwards, within a box, without disturbing anything that was placed by chance before it
+export function reshape([x0, x1, z0, z1], fn) {
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = texel(i), z = texel(j); if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+    const k = j * N + i; field[k * 2] = fn(x, z, field[k * 2]); hf[k * 4] = THREE.DataUtils.toHalfFloat(field[k * 2]);
+  }
+  heightTex.needsUpdate = true;
+}
+
 function makeNoise() {
   const n = 256, H = [0, 1].map((c) => {
     const f = new Float32Array(n * n);
@@ -273,7 +284,7 @@ uniform vec3 uSun,uSunCol,uLight,uZenith,uHorizon,uCloud,uFogCol,uMoon;
 vec2 hmap(vec2 p){ return texture2D(uHeight,p/${SIZE}.+.5).rg; }
 vec2 seaDir(vec2 p){ vec2 g=vec2(hmap(p+vec2(1.5,0.)).y-hmap(p-vec2(1.5,0.)).y,hmap(p+vec2(0.,1.5)).y-hmap(p-vec2(0.,1.5)).y); return g/max(length(g),.001); }
 float phase(vec2 p,float s){ return uTime/9.+log(1.+.0474*max(s,-12.))/.81+.13*sin(p.x*.03)+.1*sin(p.y*.041+1.); }
-float calmAt(vec2 p){ return .1+.9*smoothstep(5.,15.,distance(p,vec2(${GROTTO.x.toFixed(2)},${GROTTO.z.toFixed(2)}))); }
+float calmAt(vec2 p){ return (.1+.9*smoothstep(5.,15.,distance(p,vec2(${GROTTO.x.toFixed(2)},${GROTTO.z.toFixed(2)}))))*(.08+.92*smoothstep(17.,29.,distance(p,vec2(${LAGOON.x.toFixed(2)},${LAGOON.z.toFixed(2)})))); }
 float swellAt(vec2 p,float n){ return calmAt(p)*(.80+.22*sin(n*2.4)+.13*sin(n*1.13))*(.92+.16*sin(p.x*.07+n*2.1)+.12*sin(p.y*.09-n*1.7))*(.82+.4*uWind); }
 struct Surf{ float X,A,steep,curl,plunge,bore,wf,wb; };
 Surf surfAt(vec2 p,vec2 hm){ float s=max(hm.y,-12.), h=-hm.x, th=phase(p,s), n=floor(th); Surf w; w.X=(th-n-.5)*9.*(1.9+.09*s);

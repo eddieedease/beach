@@ -53,6 +53,9 @@ We grow it one thing at a time. We pick an idea from the pool, build it properly
 - [x] **Lanterns on the water** on the south-west beach: write down something to let go of, and the tide carries it out, glowing after dark. The words are never sent or saved
 - [x] **Wave organ** on the north-west beach: nine bamboo pipes with their mouths in the surf, sighing a chord with every wave
 - [x] **Life at the water's edge**: a flock of sanderlings that runs up the sand ahead of every wave and chases it back, and hermit crabs out walking along the tideline
+- [x] **Mangrove lagoon** on the quiet shore between the waterfall stream and the kite beach: still, knee-deep water, nineteen mangroves on arching roots, baby fish, and a plank walk to a deck where you sit with your feet in the water. Mudskippers hop about on their bank and plop into the water if you rush. After dark the fireflies blink at random, until you have been still for a while: then they fall into step
+- [x] **Night dive**: a lamp hangs at the end of the jetty and shines into the water. Take it with you to find seven parrotfish asleep in their bubbles and shrimps' eyes shining back; hang still and it dims. The plankton lights up where you swim, best without the lamp
+- [x] **A sloth** on a low branch by the jungle pool, who waves (slowly) if you wait, and **fruit bats** that stream out over the island at dusk and come home at first light
 
 ## Next up
 
@@ -64,16 +67,19 @@ Ideas marked ★ are ones that stand out: they fit the mindfulness goal and add 
 
 ### On the island
 
-- [ ] **More island life** — a sloth in the big trees, bats at dusk.
+- [ ] ★ **A hut of your own** — a hammock under a mosquito net where you fall asleep and wake up at sunrise.
+- [ ] **A little field kitchen** — make a pot of tea or a coconut drink, one unhurried step at a time.
+- [ ] **Shell collecting** — pick up shells along the tideline and lay them in a pattern.
 
 ### In the sea, all around the island
 
-- [ ] **Mangrove lagoon** — still, shallow water between arching roots, with baby fish, mudskippers and fireflies at dusk.
-- [ ] **Night dive** — a lamp by the jetty, sleeping parrotfish, and plankton that lights up where you move.
+- [ ] ★ **Kelp-like garden of giant sea fans and soft corals** — a slow drift through colour on the north side.
+- [ ] **A sea cucumber and nudibranch hunt with a magnifying glass** — very small, very slow things.
+- [ ] **Coral spawning** — one night in a while, the whole reef lets go of tiny pink pearls at once.
 
 ## Known issues
 
-- [ ] The new things of 29 December 2026 (tube run, kite, lanterns) are untested on a touch screen
+- [ ] The new things of 29 December 2026 (tube run, kite, lanterns, dive lamp, mangrove deck) are untested on a touch screen
 - [ ] The gratitude stones on a phone: the text field and its buttons are untested with an on-screen keyboard
 - [ ] Touch controls: exploring works on a phone (December 2026); the rest (seats, slide, Q) is still to be tried
 - [ ] The diving mask may look too narrow on tall phone screens (portrait); check it when we test touch

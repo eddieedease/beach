@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { EELS } from './eels.js';
 import { MEADOW } from './dugong.js';
 import { STATION } from './mantas.js';
-import { SHIP, tube, A0, U, V3, Mesher, patch, SWAY, scatter, smoothSphere, lumpy, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
+import { LAGOON, SHIP, tube, A0, U, V3, Mesher, patch, SWAY, scatter, smoothSphere, lumpy, ground, shore, at, rnd, pick, lerp, clamp, sm, waveH } from './core.js';
 import { hullMesh, spots } from './land.js';
 import { solid, movers } from './collide.js';
 
@@ -49,7 +49,7 @@ function corals(scene) {
       const h = pick(hubs), c = at(...h), r = Math.sqrt(rnd()) * 9, a = rnd(6.283), x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r, y = ground(x, z);
       if (y > (o.top ?? -1.6) || shore(x, z) < s0 - 8 || Math.hypot(x - EELS.x, z - EELS.z) < EELS.r + 3 || Math.hypot(x - MEADOW.x, z - MEADOW.z) < MEADOW.r * 1.3 || Math.hypot(x - STATION.x, z - STATION.z) < 4) continue; // the garden eels need open sand
       const s = Math.min(rnd(...sc), (-y - .5) / 1.25); if (s < .25) continue; out.push({ p: [x, y - .04 * s, z], ry: rnd(6.28), rx: rnd(-.12, .12), rz: rnd(-.12, .12), s, c: pick(cols) });
-    } return out.filter((e) => Math.hypot((e.p[0] - SHIP.x) / 9, (e.p[2] - SHIP.z) / 19) > 1); // no coral through the schooner
+    } return out.filter((e) => Math.hypot((e.p[0] - SHIP.x) / 9, (e.p[2] - SHIP.z) / 19) > 1 && Math.hypot(e.p[0] - LAGOON.x, e.p[2] - LAGOON.z) > 25); // no coral through the schooner, nor among the mangroves
   };
   const hot = ['#ff6f91', '#ff9a5a', '#c06ff0', '#ffd05a', '#ff5f6d', '#6fa8ff'];
   const an = place(46, 42, 95, [.8, 1.7], ['#ff9ec4', '#b8ffb0', '#e6c8ff', '#ffe0a0'], { top: -1.8 });
@@ -60,7 +60,7 @@ function corals(scene) {
   scene.add(
     scatter(stag.build(), mat, hard(place(420, 36, 135, [.8, 2.3], ['#ff8fa8', '#ffb36b', '#9f86ff', '#ffe08a', '#7fc4ff', '#ff7f6b']), .4, .6, .55), R),
     scatter(table.build(), mat, hard(place(120, 45, 130, [.8, 2.2], ['#d99a6c', '#8fb58a', '#b98ad0', '#e0b070'], { top: -2.6 }), .5, 1, .2), R),
-    scatter(brain, patch(lam(), { key: 'brain', bump: [2., .7] }), hard(place(150, 36, 135, [.3, 1.1], ['#d8b04a', '#8fbf5a', '#e08a5a', '#c78fb0', '#6fb59a']), 0, 1, .82), R),
+    scatter(brain, patch(lam(), { key: 'brain', bump: [2., .7] }), spots.brains = hard(place(150, 36, 135, [.3, 1.1], ['#d8b04a', '#8fbf5a', '#e08a5a', '#c78fb0', '#6fb59a']), 0, 1, .82), R),
     scatter(tubes.build(), mat, hard(place(230, 45, 130, [.8, 1.8], hot), .45, .4, .65), R),
     scatter(fan.build(), soft, place(260, 45, 130, [.8, 1.9], ['#ff5fa0', '#b45fe0', '#ff8a4a', '#ffd24a'], { top: -2.6 }), R),
     scatter(anem.build(), soft, an, { ...R, cast: false }),
