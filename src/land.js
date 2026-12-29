@@ -117,8 +117,10 @@ function plants(scene) {
   // Plants that only draw nearby shrink into the ground over their last stretch, so there is no line where they start
   const fadeLeaf = (key, far) => patch(std({ side: THREE.DoubleSide }), { vert: SWAY + `{ transformed*=smoothstep(${far.toFixed(1)},${(far * .72).toFixed(1)},distance(cameraPosition.xz,org.xz)); }`, key, frag: LEAF });
   const V = [0, 1, 2].map((k) => palmVariant(k)), lists = [[], [], []], taken = [];
-  const put = (x, z, k, ry, s) => {
+  spots.palms = [];
+  const put = (x, z, k, ry, s) => { if (spots.palms.length === 31 || spots.palms.length === 65) s *= .7; // two young ones, so the slides of the Sky River pass over them
     lists[k].push({ p: [x, ground(x, z), z], ry, s, rx: rnd(-.05, .05) }); taken.push([x, z]);
+    spots.palms.push({ x, z, g: ground(x, z), s, lx: [1.9, 1.1, 3.1][k] * s * Math.cos(ry), lz: -[1.9, 1.1, 3.1][k] * s * Math.sin(ry), h: (6.05 + k * 1.5) * s }); // where each trunk stands and where its crown hangs
     solid('c', { x, z, r: .32 * s, y1: 99 });
   };
   // Hand-placed: two for the hammock, a few on the islet

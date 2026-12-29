@@ -45,6 +45,7 @@ import { buildTube } from './tube.js';
 import { buildMangrove } from './mangrove.js';
 import { buildNightDive } from './nightdive.js';
 import { buildCanopy } from './canopy.js';
+import { buildSkyRiver, SHAPE_NAMES } from './skyriver.js';
 import { buildPaddle } from './paddle.js';
 import { buildLighthouse } from './lighthouse.js';
 import { buildAnimals } from './animals.js';
@@ -108,6 +109,8 @@ function move(dt) {
   const mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + joy.x, mz = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + joy.y, fast = K.ShiftLeft || K.ShiftRight;
   const p = P.pos, v = P.vel;
   if (P.ride) return ride(dt);
+  if (P.lift) return river.lift(dt);
+  if (P.sky) return river.float(dt, mx, mz, t, calm);
   if (P.tube) return tube.float(dt, mx, mz, t, calm);
   if (P.board) return board.paddle(dt, mx, mz, fast, t);
   if (P.seat) {
@@ -148,20 +151,22 @@ function move(dt) {
 }
 
 // ---- The water slide: gravity and friction set your speed, the bends carry you up the outer wall
-const rideP = V3(), rideD = V3(), rideL = V3();
+const tower = slide, rideP = V3(), rideD = V3(), rideL = V3();
 function ride(dt) {
-  const r = P.ride, p = P.pos; let f = slide.frame(r.s);
-  r.v = Math.max(1.2, r.v + dt * (slide.G * -f.T.y - slide.DRAG * r.v * r.v - slide.ROLL)); r.s += r.v * dt; r.t += dt;
+  const r = P.ride, p = P.pos, slide = r.on || tower; let f = slide.frame(r.s); // the slide tower, or one of the curly ones from the Sky River
+  r.v = Math.max(1.2, r.v + dt * (slide.G * -f.T.y - slide.DRAG * r.v * r.v - slide.ROLL)); if (r.on) r.v -= Math.max(0, r.v - Math.sqrt(4.8 / Math.max(.03, Math.abs(f.k)))) * Math.min(1, dt * 1.8); /* the water eases off in the bends */ r.s += r.v * dt; r.t += dt;
+  if (r.s >= slide.len && r.on) return river.land(r.on.exit);
   if (r.s >= slide.len) { // out of the end and into the sea
     f = slide.frame(slide.len); P.ride = null; P.mode = 'air'; P.vel.copy(f.T).multiplyScalar(r.v); P.vel.y += 1.4; audio.slide(0); find('The water slide');
     setTimeout(() => say(['Down, round and round, and into the warm sea. Again?', 'Whoosh. The stairs are waiting, if you like.', 'That was the fastest you have moved all day. Lovely.'][Math.floor(Math.random() * 3)], 4.5), 1200); return;
   }
   f = slide.frame(r.s);
-  rideD.copy(f.U).multiplyScalar(-slide.G).addScaledVector(f.R, -r.v * r.v * f.k).normalize(); r.d.lerp(rideD, 1 - Math.exp(-dt * 5)).normalize();
+  rideD.copy(f.U).multiplyScalar(-slide.G).addScaledVector(f.R, -r.v * r.v * f.k).normalize(); r.d.lerp(rideD, 1 - Math.exp(-dt * (r.on ? 2.4 : 5))).normalize();
   r.o += ((f.open ? 1 : 0) - r.o) * (1 - Math.exp(-dt * 3)); rideP.copy(f.c).addScaledVector(r.d, .16 - .55 * r.o); /* sit up to look over the open flume */ const k = Math.min(1, r.t / .7); p.lerpVectors(r.from, rideP, k * k * (3 - 2 * k));
-  r.roll = -Math.atan2(-r.d.dot(f.R), -r.d.dot(f.U)) * .6; audio.slide(clamp(r.v / 8) * (f.open ? .75 : 1));
-  rideL.copy(slide.frame(r.s + 2.2).c).sub(rideP).normalize(); // look ahead down the tube; the mouse can glance around, and it drifts back
-  const yaw = Math.atan2(-rideL.x, -rideL.z), pitch = Math.asin(clamp(rideL.y, -1, 1)) - .04;
+  r.roll = -Math.atan2(-r.d.dot(f.R), -r.d.dot(f.U)) * (r.on ? .3 : .6); audio.slide(clamp(r.v / 8) * (f.open ? .75 : 1));
+  const far = r.on ? 5.5 : 2.2; rideL.copy(slide.frame(r.s + far).c).addScaledVector(f.T, Math.max(0, r.s + far - slide.len)).sub(rideP).normalize(); // look ahead down the tube; the mouse can glance around, and it drifts back
+  let yaw = Math.atan2(-rideL.x, -rideL.z), pitch = Math.asin(clamp(rideL.y, -1, 1)) - .04;
+  if (r.on) { const e = 1 - Math.exp(-dt * 3); r.sy += Math.atan2(Math.sin(yaw - r.sy), Math.cos(yaw - r.sy)) * e; r.sp += (pitch + .06 - r.sp) * e; yaw = r.sy; pitch = r.sp; } // the curly slides: the view glides through the bends
   r.oy = clamp((r.oy + P.yaw - r.ly) * Math.exp(-dt * 1.2), -1.3, 1.3); r.op = clamp((r.op + P.pitch - r.lp) * Math.exp(-dt * 1.2), -.8, .8);
   P.yaw = r.ly = yaw + r.oy; P.pitch = r.lp = pitch + r.op;
 }
@@ -197,7 +202,7 @@ const FINDS = [
   ['A reef shark', () => false, 'A blacktip reef shark, shy and graceful. It keeps its distance.'],
   ['Dolphins came to play', () => false, 'A pod of dolphins swam circles round you, one rolling over to look.'],
   ['The whale shark', () => false], ['Inside the bait ball', () => false], ['Raked sand', () => false], ['A letter from the sea', () => false],
-  ['The sea grotto', () => false], ['Glowworms', () => false], ['The octopus', () => false], ['The bamboo grove', () => false], ['Wind chimes', () => false], ['A pufferfish', () => false], ['Parrotfish at breakfast', () => false], ['A warm shower', () => false], ['The paddle board', () => false], ['All the way round', () => false], ['The lighthouse', () => false], ['The keeper’s log', () => false], ['The old tortoise', () => false], ['A heron fishing', () => false], ['Frog song', () => false], ['The sunrise deck', () => false], ['Sunrise', () => false], ['A morning stretch', () => false], ['The blue hole', () => false], ['The humphead wrasse', () => false], ['The bottom of the blue hole', () => false], ['Something to be grateful for', () => false], ['The old schooner', () => false], ['Through the hold', () => false], ['The old grouper', () => false], ['The ship’s bell', () => false], ['Fruit from the tree', () => false], ['Breakfast with macaws', () => false], ['A gecko in the sun', () => false], ['A hummingbird', () => false], ['A pelican diving', () => false], ['Flying a kite', () => false], ['The stargazing net', () => false], ['Shapes in the stars', () => false], ['A lantern on the water', () => false], ['The wave organ', () => false], ['The tube run', () => false], ['All the way to the sea', () => false], ['Sanderlings', () => false], ['A hermit crab out walking', () => false], ['The mangrove lagoon', () => false], ['Mudskippers', () => false], ['Fireflies in step', () => false], ['Sparks in the water', () => false], ['A parrotfish asleep', () => false], ['The sloth', () => false], ['Bats at dusk', () => false],
+  ['The sea grotto', () => false], ['Glowworms', () => false], ['The octopus', () => false], ['The bamboo grove', () => false], ['Wind chimes', () => false], ['A pufferfish', () => false], ['Parrotfish at breakfast', () => false], ['A warm shower', () => false], ['The paddle board', () => false], ['All the way round', () => false], ['The lighthouse', () => false], ['The keeper’s log', () => false], ['The old tortoise', () => false], ['A heron fishing', () => false], ['Frog song', () => false], ['The sunrise deck', () => false], ['Sunrise', () => false], ['A morning stretch', () => false], ['The blue hole', () => false], ['The humphead wrasse', () => false], ['The bottom of the blue hole', () => false], ['Something to be grateful for', () => false], ['The old schooner', () => false], ['Through the hold', () => false], ['The old grouper', () => false], ['The ship’s bell', () => false], ['Fruit from the tree', () => false], ['Breakfast with macaws', () => false], ['A gecko in the sun', () => false], ['A hummingbird', () => false], ['A pelican diving', () => false], ['Flying a kite', () => false], ['The stargazing net', () => false], ['Shapes in the stars', () => false], ['A lantern on the water', () => false], ['The wave organ', () => false], ['The tube run', () => false], ['All the way to the sea', () => false], ['Sanderlings', () => false], ['A hermit crab out walking', () => false], ['The mangrove lagoon', () => false], ['Mudskippers', () => false], ['Fireflies in step', () => false], ['Sparks in the water', () => false], ['A parrotfish asleep', () => false], ['The sloth', () => false], ['Bats at dusk', () => false], ['The Sky River', () => false], ['Once round the sky', () => false], ...Object.values(SHAPE_NAMES).map((n) => [n, () => false]),
   ['Life in a tide pool', () => false, 'Anemones, a hermit crab, little fish: a whole world in a puddle of sea.'],
   ['Mantas at the cleaning station', () => false, 'Mantas circling the cleaning station. One came to look at you.'],
   ['Breathing with the sea', () => false, 'Six slow breaths with the waves. In as they come, out as they go.'],
@@ -231,22 +236,23 @@ const MOOD = [[.95, 'The island is in full bloom.'], [.7, 'The island is very ha
 // One thing at a time you can do with E, one gift with Q
 let offer = null, offerText = null, giftT = 0;
 const inDeep = () => P.mode === 'swim';
-const things = [...cozy.things, ...falls.things, ...stones.things, ...breathe.things, ...pools.things, ...zen.things, ...letters.things, ...grotto.things, ...bamboo.things, ...shower.things, ...board.things, ...light.things, ...animals.things, ...deck.things, ...thanks.things, ...ship.things, ...orchard.things, ...kite.things, ...starnet.things, ...lanterns.things, ...organ.things, ...tube.things, ...mangrove.things, ...night.things,
+const things0 = [...cozy.things, ...falls.things, ...stones.things, ...breathe.things, ...pools.things, ...zen.things, ...letters.things, ...grotto.things, ...bamboo.things, ...shower.things, ...board.things, ...light.things, ...animals.things, ...deck.things, ...thanks.things, ...ship.things, ...orchard.things, ...kite.things, ...starnet.things, ...lanterns.things, ...organ.things, ...tube.things, ...mangrove.things, ...night.things,
   { label: 'Climb onto the jetty', get pos() { return ladder; }, r: 2.1, wet: true, act: () => { P.pos.set(jetty.ex - jetty.ux * .7, jetty.y + EYE, jetty.ez - jetty.uz * .7); P.vel.set(0, 0, 0); P.mode = 'walk'; audio.splash(.4); } },
   { label: 'Ride the water slide', get pos() { return slide.entry; }, r: 1.8, act: (x) => { P.ride = { s: 0, v: 2.4, t: 0, o: 1, from: P.pos.clone(), d: V3(0, -1, 0), oy: 0, op: 0, ly: P.yaw, lp: P.pitch, roll: 0 }; P.mode = 'ride'; P.vel.set(0, 0, 0); x.say('Sit down, hold the bar, and let go.', 3); } },
   { label: 'Pet the bunny', get pos() { return bunny(); }, r: 1.9, act: (x) => { const b = bunny(); life.hearts(b, 6); audio.note(6); x.say(['So soft.', 'Its nose goes very fast.', 'It has decided you are a friend.'][Math.floor(Math.random() * 3)], 3); } }];
+const river = buildSkyRiver(scene, things0), things = [...things0, ...river.things]; river.bind(P);
 const ladder = V3(jetty.ex + jetty.ux * .4, 0, jetty.ez + jetty.uz * .4), bunnyP = V3();
 const bunny = () => { let d = 1.9, r = null; for (const b of spots.bunnies) { const q = Math.hypot(b.x - P.pos.x, b.z - P.pos.z); if (b.on > .8 && q < d) { d = q; r = bunnyP.set(b.x, b.y + .3, b.z); } } return r; };
 const label = (o) => (typeof o.label === 'function' ? o.label() : o.label);
 function findOffer() {
   let best = null, bd = 1e9; const p = P.pos;
-  if (!P.ride && !asking) for (const o of things) { const a = o.pos; if (!a || (P.board && !o.board) || (P.tube && !o.tube) || (P.seat && !o.seated) || !!o.wet !== inDeep() || !label(o)) continue; const h = Math.hypot(a.x - p.x, a.z - p.z); if (h > o.r || Math.abs(a.y - p.y) > 2.6) continue; const d = h / o.r + (seen(a, .5) ? 0 : .6); if (d < bd) { bd = d; best = o; } }
+  if (!P.ride && !P.lift && !asking) for (const o of things) { const a = o.pos; if (!a || (P.board && !o.board) || (P.tube && !o.tube) || (P.sky && !o.sky) || (P.seat && !o.seated) || !!o.wet !== inDeep() || !label(o)) continue; const h = Math.hypot(a.x - p.x, a.z - p.z); if (h > o.r || Math.abs(a.y - p.y) > 2.6) continue; const d = h / o.r + (seen(a, .5) ? 0 : .6); if (d < bd) { bd = d; best = o; } }
   offer = best; const s = playing ? (best ? label(best) : P.seat && P.sit === 1 ? '-' : '') : ''; if (s === offerText) return; offerText = s;
   $('#hint').classList.toggle('on', !!s); body.classList.toggle('canact', !!best && !!s); if (s === '-') $('#hint').innerHTML = '<b>W A S D</b> to get up'; else if (s) { $('#hint').innerHTML = '<b>E</b> '; $('#hint').append(s); $('#be').textContent = s; }
 }
 const find = (n) => { if (!found.has(n)) { found.add(n); setTimeout(() => audio.chime(), 500); store(); } };
 function gift() {
-  if (giftT > 0 || P.seat || P.ride || P.tube) return; giftT = .9; fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+  if (giftT > 0 || P.seat || P.ride || P.tube || P.sky || P.lift) return; giftT = .9; fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
   if (inDeep() || P.board && ground(P.pos.x, P.pos.z) < -1.2) { life.feed(want.copy(P.pos).addScaledVector(fwd, 2.2).clone()); audio.munch(); say('Crumbs for everyone. Something is growing on the seabed, too.', 3.5); }
   else if (life.seed(P.pos, P.yaw)) { audio.sow(); say('A handful of seeds.', 2); } else say('Try a drier patch for the seeds, or swim out and feed the fish.', 3);
 }
@@ -325,11 +331,11 @@ function step(dt, real = dt) {
   if (under) { maskOn = true; surfT = 0; } else if ((surfT += dt) > .5) maskOn = false;
   maskT = clamp(maskT + (maskOn ? dt / .6 : -dt / .75)); lens.uniforms.uS.value = (1 - maskT) ** 3; lens.uniforms.uM.value = maskT > 0 ? 1 : 0;
   cam.position.copy(p); if (P.mode === 'walk' && !calm && !P.seat) cam.position.y += Math.sin(P.bob * 4.2) * .022;
-  cam.rotation.set(P.pitch, P.yaw, P.ride ? P.ride.roll : P.tube && !calm ? tube.roll : P.board && !calm ? board.roll * .4 : P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? (P.seat.tilt ? P.seat.tilt() : Math.sin(t * .8) * P.seat.sway * .2) : 0);
+  cam.rotation.set(P.pitch, P.yaw, P.ride ? P.ride.roll * (calm ? .3 : 1) : P.sky ? river.roll : P.tube && !calm ? tube.roll : P.board && !calm ? board.roll * .4 : P.mode === 'swim' && !calm ? Math.sin(t * .7) * .012 : P.seat ? (P.seat.tilt ? P.seat.tilt() : Math.sin(t * .8) * P.seat.sway * .2) : 0);
   const fov = P.seat?.fov || baseFov; if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, 1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   if (under !== wasUnder) { wasUnder = under; audio.splash(.35); if (under) sea.bubbles(V3(p.x, p.y - .2, p.z), 22, .8); body.classList.toggle('under', under); }
   if (under && (breath -= dt) < 0) { breath = 4.5 + Math.random() * 2; fwd.set(0, -.28, -.55).applyQuaternion(cam.quaternion).add(p); sea.bubbles(fwd, 8, .1); audio.bubbles(); }
-  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); visitors.update(dt, t, P, isU(), find, say); whaleshark.update(dt, t, P, isU(), find, say); ball.update(dt, t, P, isU(), find, say); zen.update(dt, t, P, audio, find, say); grotto.update(dt, t, P, audio, find, say); octopus.update(dt, t, P, isU(), find, say); bamboo.update(dt, t, P, audio, find, say); puffers.update(dt, t, P, isU(), audio, find, say); shower.update(dt, t, P, audio); board.update(dt, t, P, audio, find, say); light.update(dt, t, P, cam, find, say); animals.update(dt, t, P, audio, find, say); deck.update(dt, t, P, audio, find, say); hole.update(dt, t, P, isU(), find, say); thanks.update(dt); ship.update(dt, t, P, isU(), find, say); orchard.update(dt, t, P, cam, audio, find, say); wildlife.update(dt, t, P, audio, find, say); kite.update(dt, t, P, cam, audio, find, say); starnet.update(dt, t, P, cam, audio, find, say); lanterns.update(dt, t, P); organ.update(dt, t, P, audio, find, say); tideline.update(dt, t, P, audio, find, say); tube.update(dt, t, P, audio, find, say); mangrove.update(dt, t, P, audio, find, say); night.update(dt, t, P, cam, under, find, say, playing); canopy.update(dt, t, P, cam, audio, find, say); letters.update(dt, t, P, isU(), playing, say); if (noteT >= 0 && playing && (noteT += dt) > 1.5 && Math.hypot(P.vel.x, P.vel.z) > .8) unnote(); if (!P.ride) audio.slide(P.tube ? tube.rush : P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
+  sky.update(dt, sea.hour, playing); sea.update(dt, t, cam.position, under, playing); land.update(dt, t, p); reef.update(dt, t, p); current.update(dt, t); { const f = falls.update(dt, t, cam.position); audio.falls(f.roar, f.brook); } stones.update(dt, t, P, audio, say, find); eels.update(dt, t, P, say); breathe.update(dt, t, P, audio, find, say); dugong.update(dt, t, P, audio, find, say); pools.update(dt, t, P, find, say); mantas.update(dt, t, P, find, say); visitors.update(dt, t, P, isU(), find, say); whaleshark.update(dt, t, P, isU(), find, say); ball.update(dt, t, P, isU(), find, say); zen.update(dt, t, P, audio, find, say); grotto.update(dt, t, P, audio, find, say); octopus.update(dt, t, P, isU(), find, say); bamboo.update(dt, t, P, audio, find, say); puffers.update(dt, t, P, isU(), audio, find, say); shower.update(dt, t, P, audio); board.update(dt, t, P, audio, find, say); light.update(dt, t, P, cam, find, say); animals.update(dt, t, P, audio, find, say); deck.update(dt, t, P, audio, find, say); hole.update(dt, t, P, isU(), find, say); thanks.update(dt); ship.update(dt, t, P, isU(), find, say); orchard.update(dt, t, P, cam, audio, find, say); wildlife.update(dt, t, P, audio, find, say); kite.update(dt, t, P, cam, audio, find, say); starnet.update(dt, t, P, cam, audio, find, say); lanterns.update(dt, t, P); organ.update(dt, t, P, audio, find, say); tideline.update(dt, t, P, audio, find, say); tube.update(dt, t, P, audio, find, say); mangrove.update(dt, t, P, audio, find, say); night.update(dt, t, P, cam, under, find, say, playing); canopy.update(dt, t, P, cam, audio, find, say); river.update(dt, t, P, audio, find, say); letters.update(dt, t, P, isU(), playing, say); if (noteT >= 0 && playing && (noteT += dt) > 1.5 && Math.hypot(P.vel.x, P.vel.z) > .8) unnote(); if (!P.ride) audio.slide(P.sky ? river.rush : P.tube ? tube.rush : P.mode === 'swim' ? (P.current || 0) * (under ? .3 : .14) : 0); giftT -= dt; cozy.update(dt, t, p, audio, P.seat?.key, calm);
   life.update(dt, t, p, P.seat ? 0 : Math.hypot(P.vel.x, P.vel.z), sea.time, audio, started ? say : () => {}); audio.update(dt, t, p, under, U.uNight.value, !playing, spots.music, U.uRain.value, sky.sheltered(p), U.uWind.value);
   grass.update(p); cullCells(p); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadows && tick++ % 3 === 0;
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').classList.remove('on');
@@ -342,4 +348,4 @@ function step(dt, real = dt) {
   let ms = time(); while (ms > 24 && grass.mesh.geometry.instanceCount > 12000) { grass.thin(); ms = time(); }
   quality = Math.max(Math.min(1, devicePixelRatio), quality * Math.min(1, Math.sqrt(13 / ms))); resize(); last = performance.now(); }
 requestAnimationFrame(frame);
-window.beach = { mangrove, night, canopy, FINDS, tube, ground, floorAt: standAt, kite, starnet, lanterns, organ, tideline, ship, orchard, wildlife, deck, hole, thanks, answer, board, light, animals, rest, whaleshark, ball, zen, letters, grotto, octopus, bamboo, puffers, shower, slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
+window.beach = { river, land: spots, mangrove, night, canopy, FINDS, tube, ground, floorAt: standAt, kite, starnet, lanterns, organ, tideline, ship, orchard, wildlife, deck, hole, thanks, answer, board, light, animals, rest, whaleshark, ball, zen, letters, grotto, octopus, bamboo, puffers, shower, slide, current, falls, stones, eels, breathe, dugong, pools, mantas, visitors, sky, U, grass, ao, reef, life, cozy, things, act, gift, jetty, P, K, sea, spots, scene, renderer, cam, composer, step: (d) => { t += d; step(d); }, get stats() { return { avg, quality, bloom: bloom.enabled, under: U.uUnder.value, mode: P.mode, y: P.pos.y, found: [...found] }; } };
